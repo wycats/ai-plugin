@@ -1,6 +1,6 @@
 # Work stack
 
-Updated 1 December 2026. The website and plugin release is complete. Our next
+Updated 2 December 2026. The website and plugin release is complete. Our next
 question is how a short, shared phrase can invite the agent to draw on its
 existing expertise and contribute ideas the user might not think to ask for.
 The larger behavior experiments remain parked.
@@ -13,11 +13,12 @@ interaction could help. The agent has room to notice a problem the user has
 not named or propose an approach they have not considered. We develop the
 proposal together. The user's response helps refine it and clarify what matters.
 
-Our book supplies concrete examples of the contribution we mean. A question
-guide should help someone recognize their situation and choose a reading.
-A quotation's credit should stay visibly attached to it. A reader following
-a reference should be able to return to the passage they left. Each example
-requires attention to both what the reader understands and how the page works.
+For example, the user says the contents are hard to follow. The agent considers
+what someone arriving at the book might be trying to learn and proposes
+organizing the entrances around questions they recognize, such as “The design
+feels wrong, but it’s hard to say why.” Together, they try the proposed questions.
+The user's reactions help them clarify what was hard to follow and refine where
+each question leads.
 
 Try the cue on work that already needs doing. Bring a concrete proposal and
 explain the reading problem it addresses. Use the user's reactions to refine
