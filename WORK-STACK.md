@@ -1,15 +1,17 @@
 # Work stack
 
 Updated 1 December 2026. The website and plugin release is complete. Our next
-question is how a short, shared name can help an agent apply the expertise we
-have developed together. The larger behavior experiments remain parked.
+question is how a short, shared phrase can invite the agent to draw on its
+existing expertise and contribute ideas the user might not think to ask for.
+The larger behavior experiments remain parked.
 
 ## Next use of editorial judgment
 
-“Use your editorial judgment here” is our working cue for considering writing,
-typography, visual composition, navigation, and interaction together. The user
-found “editorial” memorable. The phrase invites the current collaborator to
-bring those forms of expertise to the work and develop a proposal with the user.
+“Use your editorial judgment here” is our working cue for considering what a
+reader needs and how writing, typography, visual composition, navigation, and
+interaction could help. The agent has room to notice a problem the user has
+not named or propose an approach they have not considered. We develop the
+proposal together. The user's response helps refine it and clarify what matters.
 
 Our book supplies concrete examples of the contribution we mean. A question
 guide should help someone recognize their situation and choose a reading.
