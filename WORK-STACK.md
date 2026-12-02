@@ -21,10 +21,13 @@ The user's reactions help them clarify what was hard to follow and refine where
 each question leads.
 
 Try the cue on work that already needs doing. Bring a concrete proposal and
-explain the reading problem it addresses. Use the user's reactions to refine
-both the artifact and what “editorial judgment” means between us. Look for
-whether the agent contributes possibilities and carries the reasons for
-corrections through implementation.
+explain the reading problem it addresses. Use the user's reactions to improve
+the proposal and clarify what “editorial judgment” means between us.
+
+Look for whether the agent brings forward worthwhile ideas the user hasn't
+supplied. When the user asks for a change, work out why it matters to them.
+Use what you learn to make better judgments about parts of the work you
+haven't discussed yet.
 
 The work-stack reconciliation is one such task. Someone returning to the project
 needs to find the current question and next move before investigating completed
