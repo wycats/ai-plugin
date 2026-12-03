@@ -1,6 +1,6 @@
 # Work stack
 
-Updated 2 December 2026. The website and plugin release is complete. Our next
+Updated 3 December 2026. The website and plugin release is complete. Our next
 question is how a short, shared phrase can invite the agent to draw on its
 existing expertise and contribute ideas the user might not think to ask for.
 The larger behavior experiments remain parked.
@@ -20,19 +20,11 @@ feels wrong, but it’s hard to say why.” Together, they try the proposed ques
 The user's reactions help them clarify what was hard to follow and refine where
 each question leads.
 
-Try the cue on work that already needs doing. Bring a concrete proposal and
-explain the reading problem it addresses. Use the user's reactions to improve
-the proposal and clarify what “editorial judgment” means between us.
-
-Look for whether the agent brings forward worthwhile ideas the user hasn't
-supplied. When the user asks for a change, work out why it matters to them.
-Use what you learn to make better judgments about parts of the work you
-haven't discussed yet.
-
-The work-stack reconciliation is one such task. Someone returning to the project
-needs to find the current question and next move before investigating completed
-releases. The longer proposal and its source exchanges remain in local working
-material below.
+Try the cue on work that already needs doing. Bring forward worthwhile ideas
+the user hasn't supplied, and explain the reading problem your proposal
+addresses. When the user asks for a change, work out why it matters to them.
+Use what you learn to improve the proposal and make better judgments about
+parts of the work you haven't discussed yet.
 
 If we keep a record between tasks, it should explain why the user's feedback
 mattered and what it helped us understand. Include an example and a link to the
