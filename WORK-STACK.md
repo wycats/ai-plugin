@@ -34,10 +34,15 @@ needs to find the current question and next move before investigating completed
 releases. The longer proposal and its source exchanges remain in local working
 material below.
 
-If the cue proves useful, a small record could hold its name, the contribution
-it invites, and an example with the correction that clarified it. Workspace and
-user scope remain open questions. Briefing another agent is also a possible use.
-Choose storage or tools when experience shows what they need to help us do.
+If we keep a record between tasks, it should explain why the user's feedback
+mattered and what it helped us understand. Include an example and a link to the
+conversation alongside the shared phrase. In a new task, the agent can return
+to that exchange and use what we learned to make judgments about situations
+we haven't discussed.
+
+We can decide through use what belongs with the project, what should be
+available across projects, and whether tools would help us find and revise
+these records. The same explanation could also help brief another agent.
 
 ## Released
 
