@@ -812,7 +812,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 50,
+      "canonicalLine": 51,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -823,7 +823,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 60,
+      "canonicalLine": 62,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -834,7 +834,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 75,
+      "canonicalLine": 77,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -845,7 +845,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 90,
+      "canonicalLine": 129,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -856,7 +856,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 114,
+      "canonicalLine": 153,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -867,7 +867,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 117,
+      "canonicalLine": 156,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -878,7 +878,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 127,
+      "canonicalLine": 166,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./com.github.copilot/agents/editorial-reader.agent.md",
