@@ -7,7 +7,7 @@ you configure the resources for VS Code, Claude Code, or Codex. Pi has a
 
 ## Install in Codex
 
-Run these commands in a terminal with the Codex CLI available:
+For the Codex CLI, run these commands in a terminal:
 
 ```sh
 codex plugin marketplace add wycats/ai-plugin --ref codex-plugin
@@ -49,6 +49,40 @@ with [a first investigation](#try-a-first-investigation) below.
 
 If you already have the earlier `wycats-ai-plugin` package, use the
 [rename migration](#renaming-an-existing-installation).
+
+## Desktop plugin updates
+
+Use the running Desktop app's **Plugins** page for the installation or update.
+Keep the chat where you intend to use the tools open. The terminal's installed
+plugin list, readable skill files, and discovery in a separate runtime establish
+different facts from the tools available to that chat.
+
+The marketplace's source determines how its files are updated:
+
+- **Git marketplace:** **Upgrade** in the **Marketplace** tab refreshes the Git
+  source. Verify the installed plugin version and the chat's tools afterward.
+- **Local marketplace:** publish the new version at the existing registered
+  marketplace path, with its manifest pointing to the new package. Open the
+  Desktop **Plugins** page to let its normal plugin discovery run, then check
+  the installed version. Marketplace **Upgrade** is a Git operation and rejects
+  local sources, even when this Desktop build displays the button.
+
+In the December 3, 2026 local collaboration preview check, Desktop installed
+version `.3` and refreshed the already-open Axiomatic chat during the Plugins
+page visit. The chat's next ordinary turn saw the new tool descriptions and
+successfully called `list_collaborators`, without an app restart, chat reopen,
+manual runtime refresh, or command-line installation. The later **Upgrade**
+click was rejected because the source was local; it did not cause that update.
+This qualifies that observed local update, not every Desktop version or Git
+upgrade. The precise trigger within the page's background discovery remains
+unconfirmed.
+
+For a tool-bearing plugin, finish the check in the same chat: inspect a changed
+tool description and make a harmless read-only call. With the collaboration
+preview, use `list_collaborators`; do not start paid work to test discovery.
+If the installed version is current but the chat still sees old tools, record
+that difference and investigate the host's refresh path before proceeding.
+Session-start guidance and hook trust remain separate from refreshing tools.
 
 ## Try a first investigation
 
@@ -249,8 +283,10 @@ To refresh the configured Git marketplace after updates:
 codex plugin marketplace upgrade wycats
 ```
 
-Then restart Codex. If the installed plugin cache appears stale, remove and
-re-add the plugin after upgrading the marketplace.
+This command applies only to Git sources. For a local marketplace, rebuild the
+package at its registered path. For an already-running Desktop app, follow
+[Desktop plugin updates](#desktop-plugin-updates); a command-line check alone
+does not establish that its existing chats received the update.
 
 ## Renaming an existing installation
 

@@ -1,9 +1,11 @@
 # Work stack
 
-Updated 3 December 2026. The website and plugin release is complete. Our next
-question is how a short, shared phrase can invite the agent to draw on its
-existing expertise and contribute ideas the user might not think to ask for.
-The larger behavior experiments remain parked.
+Updated 10 December 2026. The website and plugin release is complete, and the
+December 10 baseline consolidation brings Codex and Antigravity back onto one
+`main` track. Our next concrete trial of the editorial-judgment cue is revising
+[site/TRYING.md](site/TRYING.md) so the first-use guide reflects Antigravity and
+Codex Desktop's project-first hook setup. The larger behavior experiments and
+the local collaboration-tools MCP wrapper remain parked.
 
 ## Next use of editorial judgment
 
@@ -60,10 +62,25 @@ these records. The same explanation could also help brief another agent.
   before reviewing Desktop hooks. The November 29 check found the published hook
   enabled and trusted in Personal, Gateway, and Original. Changing its label
   requires renewed trust after upgrading from the earlier hook.
+- **Work stack and editorial-judgment direction.** PR
+  [#76](https://github.com/wycats/ai-plugin/pull/76) reconciled the post-release
+  work stack and recorded the editorial-judgment trial.
+- **Pull request descriptions and media attachment.** PR
+  [#77](https://github.com/wycats/ai-plugin/pull/77) improved GitHub PR
+  readability and visual-evidence guidance in `gh-write-pr-description`. PR
+  [#78](https://github.com/wycats/ai-plugin/pull/78) adds the canonical
+  `gh-attach-media` workflow and links it from `gh-write-pr-description` so
+  Codex and Antigravity share the same `gh ... --attach` procedure.
+- **Delegation workflow and Desktop update guidance.** Harvests the
+  host-agnostic `delegation` workflow, companion `thread-coordinator` updates,
+  and Desktop plugin update documentation in [README.md](README.md) and
+  [docs/setup.md](docs/setup.md) from the December 3 collaboration-tools trial
+  while leaving the local MCP runtime wrapper parked.
 
-All publication workflows and the website deployment succeeded for #75.
-Merging to `main` publishes the plugin and deploys the site. The user approves
-the merge after checks and review.
+All publication workflows and the website deployment succeeded through
+[#77](https://github.com/wycats/ai-plugin/pull/77). Merging to `main` publishes
+the plugin and deploys the site. The user approves the merge after checks and
+review. Antigravity remains updated explicitly via `pnpm install:antigravity`.
 
 ## Parked experiments
 
@@ -87,7 +104,25 @@ details. Whether model choice, preparation, or evaluator guidance reliably
 improves writing or predicts the user's preferences remains open. The original
 passages, judgments, and predictions remain in the local experiment records.
 
+**Collaboration tools MCP wrapper.** On December 3, 2026, a local Codex preview
+(`0.1.0-collaboration.20261203.3`) exercised Fable and Neon design/review work
+through a local MCP adapter over `agent-delegation`. Both initial assignments
+and follow-up reviews completed and were accepted, while `wait_assignments` hit
+Desktop's 300-second MCP transport timeout six times. The host-agnostic
+`delegation` workflow and Desktop update documentation were harvested into
+`main`; the MCP server package, local packager, and first-use tool reference
+remain parked on local branch `wycats/collaboration-tools-20261203` until
+quiet-wait transport is resolved.
+
 ## Other open questions
+
+- **First-use guide (`site/TRYING.md`).** Next planned editorial-judgment pass:
+  update the first-use route to cover Antigravity and Codex Desktop's
+  project-first hook step, opening with a concrete investigation before setup
+  mechanics.
+- **Multi-seat design review.** A local Antigravity workflow skill
+  (`multi-seat-design-review`) remains machine-local until it receives a
+  [QUALITY.md](QUALITY.md) pass to compose cleanly with the plugin's stances.
 
 - **Supporting-context delivery.** The Copilot SDK bridge was demonstrated
   programmatically from a checkout. Its integration with installed sessions
@@ -111,24 +146,22 @@ passages, judgments, and predictions remain in the local experiment records.
 ## Local working material
 
 Ignored `.runtime/` directories hold supporting evidence outside a clean clone.
-The following locations were present on December 1. Worktree names below are
-under `/Users/wycats/Code/vscode-ai-plugin.worktrees/`.
+The following root locations were present on December 10:
 
 | Material | Location |
 | --- | --- |
-| Shared-expertise proposal | `shared-expertise/.runtime/shared-expertise/PROPOSAL.md` |
 | Original expertise exchanges and interpretation | `/Users/wycats/Code/vscode-ai-plugin/.runtime/expertise-rereading-2026-11-07/` |
 | Continuing-agent experiments | `/Users/wycats/Code/vscode-ai-plugin/.runtime/implications-*/` |
-| Writing comparisons and Jev work | `reading-release/.runtime/editorial-fanout-2026-11-05/` and `reading-release/.runtime/editorial-breadth-2026-11-05/` |
-| Editorial synthesis | `reading-release/.runtime/editorial-synthesis-2026-11-06/` |
-| Reading navigation and release reviews | `reading-release/.runtime/reading-polish-review-2026-11-03/`, `reading-release/.runtime/reading-finish-2026-11-06/`, and `reading-release/.runtime/release-review/` |
-| Hook publication and profile checks | `name-codex-startup-hook/.runtime/hook-label-publication-2026-11-27/` |
+| Collaboration tools pilot observations, wait-recovery records, and spend verification | `/Users/wycats/Code/vscode-ai-plugin/.runtime/collaboration-tools-20261203/` |
 
-Earlier records placed the publication and compatibility trials in the
-`stance-discovery` worktree and the website persona review in
-`website-persona-polish`. Those worktrees were absent from the local inventory
-on December 1. Recover the original evidence before relying on details beyond
-the summaries retained here.
+Earlier records placed material in separate worktrees under
+`/Users/wycats/Code/vscode-ai-plugin.worktrees/` (`shared-expertise`,
+`reading-release`, `name-codex-startup-hook`, `stance-discovery`, and
+`website-persona-polish`). Those worktrees were absent from the local inventory
+on December 10. Recover the original evidence before relying on details beyond
+the summaries retained here. Local branch `wycats/collaboration-tools-20261203`
+preserves the uncommitted December 3 MCP wrapper prototype, and local branch
+`wycats/pr58-finish` preserves the October 17 custodial checkpoints.
 
 The earlier visual identity guide and illustration studies were kept where
 that work began. This file's history before November 5 lists their paths.
