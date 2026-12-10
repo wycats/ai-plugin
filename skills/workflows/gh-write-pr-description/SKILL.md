@@ -105,7 +105,8 @@ review and for posterity in PR history:
   subheadings (such as `### Light` / `### Dark` or `### Before` / `### After`)
   rather than squeezing them into narrow side-by-side Markdown tables.
 - **Attach permanently with `gh ... --attach`:** Upload local images and videos
-  via `gh pr create --attach` or `gh pr edit --attach` (GitHub CLI `>= 2.99.0`)
+  using the [GitHub media attachment workflow](../gh-attach-media/SKILL.md "composition:reference")
+  (`gh pr create --attach` or `gh pr edit --attach`, GitHub CLI `>= 2.99.0`)
   so GitHub hosts them permanently under `user-attachments`. Avoid temporary
   gists, committed review-only binaries, or private-repo `raw.githubusercontent.com`
   URLs that fail to render, and verify the resulting PR body contains permanent
