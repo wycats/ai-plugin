@@ -40,10 +40,11 @@ change.
 
 ## Phase 1: Recover the reasoning
 
-Read the repository's PR template first. Keep its headings and make each
-section do the work it promises the reviewer. If no template exists, use the
-smallest useful reviewer-facing structure, usually `Why`, `What changed`, and
-`Reviewer focus`.
+Read the repository's PR template first and honor sections that carry real
+reviewer value, while omitting boilerplate `Verification` or `Validation`
+checklists that only repeat automated CI. When there is only one top-level
+section or no template, open directly with the motivation and use concise
+semantic subheadings (`### ...`) rather than mechanical template scaffolding.
 
 Inspect the issue or request, the diff and relevant code, the surrounding
 design, the evidence, and the parts of task history that explain the change.
@@ -54,8 +55,9 @@ situation or force -> observation -> author's judgment -> change -> consequence
 ```
 
 Preserve the design and learning history that makes the decision
-understandable. Give private shorthand its meaning before asking the reviewer
-to use it.
+understandable. Replace private conversation shorthand (e.g., `Path 1`,
+`Track A`, `Phase 2`) with plain domain language unless the label is an
+established repository or RFC term.
 
 [Develop what the author wants to say to these readers with them](../../stances/collaborative-grounding/SKILL.md "composition:load"),
 using the current conversation and sources close to the PR. Keep user,
@@ -80,12 +82,49 @@ Use the remaining template sections to:
 - Put risks, tradeoffs, constraints, deferred work, and concrete review
   questions where they can guide attention.
 - Describe user-facing changes in terms of the experience before and after the
-  change. When the PR includes visual evidence such as a side-by-side video,
-  use the same terms for the improvement in the title, body, and artifact.
-- State evidence at the strength it supports. Include limitations when they
-  change what a reviewer can conclude. Keep exhaustive command logs in CI
-  output, comments, or the task closeout. Bring a result into the PR body when
-  it matters to review.
+  change. Include links to live preview deployments (and the specific routes to
+  inspect) whenever a preview environment exists.
+- Omit `Verification` / `Validation` checklists when automated CI covers the
+  checks. State non-CI evidence or limitations only when they change what a
+  reviewer can conclude, and keep command logs in CI output or task closeout.
+
+### Screenshots and visual evidence
+
+Whenever a PR changes rendered UI, visual layout, documentation styling, or
+interactive behavior, include visual evidence proactively—both to speed up
+review and for posterity in PR history:
+
+- **Place visuals right after `Why`:** Put screenshots or short videos right
+  after the motivation, before implementation details, so reviewers see the
+  change immediately.
+- **Show the meaningful differences:** Capture before and after when modifying
+  existing UI, Light and Dark modes when theming is affected, and the key
+  responsive widths or interactive states that demonstrate the change. Use the
+  same terms for the improvement across the title, body, and captions.
+- **Stack wide screenshots full-width:** Place wide captures under short
+  subheadings (such as `### Light` / `### Dark` or `### Before` / `### After`)
+  rather than squeezing them into narrow side-by-side Markdown tables.
+- **Attach permanently with `gh ... --attach`:** Upload local images and videos
+  via `gh pr create --attach` or `gh pr edit --attach` (GitHub CLI `>= 2.99.0`)
+  so GitHub hosts them permanently under `user-attachments`. Avoid temporary
+  gists, committed review-only binaries, or private-repo `raw.githubusercontent.com`
+  URLs that fail to render, and verify the resulting PR body contains permanent
+  attachment URLs.
+
+### Visual readability on GitHub
+
+Write for how GitHub renders Markdown, not as a raw diff summary:
+
+- **Avoid inline code-pill overload:** Reserve backticks for exact commands,
+  flags, or code identifiers where code styling aids comprehension. Write
+  product names, concepts, and general references as plain prose.
+- **Skip file inventories:** Do not append parenthetical file lists to headings
+  or bullets (`(a.ts, b.ts)`); the Files tab already lists every touched file.
+- **Prefer short prose under `###` headings:** Use 1–3 sentence paragraphs under
+  descriptive `###` subheadings instead of deeply nested multi-sentence bullets.
+- **Prevent inline PR-title expansion:** GitHub expands bare `#123` references
+  into full PR titles inline. Use explicit Markdown links (`[#123](url)`) when
+  referencing another PR inside a sentence.
 
 [Keep the wording attached to the concrete work and circumstances](../../stances/relational-continuity/SKILL.md "composition:load").
 Let the material determine the structure. Put a draft in front of the author
