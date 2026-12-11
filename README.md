@@ -181,9 +181,12 @@ change what they thought they wanted to say.
 - **`/per-cycle`**: organize preparation, implementation, and independent review
   of a consequential change. Participants keep expectations available for
   comparison with the work and reconsider the approach together as they learn.
-- **`/thread-coordinator`**: keep separate chats working toward a shared outcome.
-  Follow ownership and dependencies, carry discoveries to affected efforts, and
-  make the next action clear.
+- **`/thread-coordinator`**: keep separate chats or delegated efforts working
+  toward a shared outcome. Follow ownership and dependencies, carry discoveries
+  to affected efforts, and make the next action clear.
+- **`/delegation`**: give another agent responsibility for a coherent
+  contribution, develop the brief with preserved constraints, examine the result
+  against evidence, and continue the collaboration as shared understanding changes.
 - **`/recon`**: investigate a question through code, documents, history, or other
   evidence. Discoveries can change the explanation and which question would
   best help the caller proceed.
@@ -224,6 +227,8 @@ configure the plugin for your environment or work on its resources.
 
 ### Install in Codex
 
+For the Codex CLI:
+
 ```sh
 codex plugin marketplace add wycats/ai-plugin --ref codex-plugin
 codex plugin add wycats@wycats
@@ -234,6 +239,12 @@ shows its status. Then start a fresh chat so the installed guidance is available
 The [setup guide](docs/setup.md#try-a-first-investigation) describes a first
 investigation and what to look for. Existing installations using the old name
 should follow the [rename migration](docs/setup.md#renaming-an-existing-installation).
+
+For a running Desktop app, use its **Plugins** page and verify tool availability
+in the chat where you will work. A CLI installation check does not establish that
+an already-open Desktop chat has refreshed. See
+[Desktop plugin updates](docs/setup.md#desktop-plugin-updates), including the
+difference between local marketplaces and Git marketplace **Upgrade**.
 
 ### Build locally
 
@@ -287,14 +298,16 @@ codex plugin add wycats@wycats
 
 For the published package, use [Install in Codex](#install-in-codex).
 
-To update an installed Codex marketplace snapshot:
+For a configured **Git** marketplace, the CLI can refresh its snapshot:
 
 ```sh
 codex plugin marketplace upgrade wycats
 ```
 
-Then restart Codex. If the installed plugin cache appears stale, remove and
-re-add the plugin after upgrading the marketplace.
+Local marketplaces read the generated files at their registered path; the
+marketplace upgrade command does not apply to them. For Desktop, follow
+[Desktop plugin updates](docs/setup.md#desktop-plugin-updates) and check the
+existing chat before considering any restart or reinstallation.
 
 For an existing `wycats-ai-plugin` installation, follow the
 [rename migration](docs/setup.md#renaming-an-existing-installation).
