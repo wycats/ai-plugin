@@ -1,8 +1,9 @@
 ---
 name: rfc-writing
-description: Use when developing or revising an RFC or design proposal,
-  assessing its readiness for a decision, or reconciling it with implementation
-  and experience. Carry the design's reasoning and commitments through the work.
+description: Use when drafting or revising an individual RFC or design
+  proposal, reconciling its prose with implementation and experience, or
+  working inside an external project's RFC process. Carry the design's
+  reasoning and commitments through the work.
 metadata:
   wycats.kind: workflow
   wycats.user-invocable: "true"
@@ -33,8 +34,11 @@ proposal. Use them to understand what its stages mean, what reviewers expect,
 and who approves advancement. Follow that process when shaping the document
 and proposing its next step.
 
-If the project has no staged process, describe the decision and its basis in
-ordinary language. Agree with the user before introducing formal stages.
+If the project uses this plugin's staged RFC process—or wants to adopt one to
+drive planning, triage, and canon consolidation—use
+[RFC Flow](../rfc-flow/SKILL.md "composition:reference"). If the project has
+no staged process, describe the decision and its basis in ordinary language.
+Agree with the user before introducing formal stages.
 When the design depends on their priorities or experience,
 [develop that part of the account with them](../../stances/collaborative-grounding/SKILL.md "composition:load"). A passage or example
 can give them something specific to correct or develop.
@@ -45,8 +49,10 @@ A stage tells participants what has been agreed and what still needs to be
 learned. The activity alone does not establish the stage: a prototype can help
 choose a direction long before anyone commits to supporting it.
 
-These decisions recur in staged processes. Use them to interpret the project's
-requirements and choose useful work.
+Across different RFC processes (Ember, Rust, TC39, or custom project tracks),
+these recurring decision questions help you interpret whatever stages the
+project defines and choose useful work—some processes combine adjacent
+questions into one gate while others keep them separate.
 
 **Is the problem worth pursuing?** Show who encounters it, what they are trying
 to do, and where current approaches fall short. Explore enough alternatives to
