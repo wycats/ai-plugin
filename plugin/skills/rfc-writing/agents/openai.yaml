@@ -1,0 +1,8 @@
+interface:
+  display_name: rfc-writing
+  short_description: Use when drafting or revising an individual RFC or design
+    proposal, reconciling its prose with implementation and experience, or
+    working inside an external project's RFC process. Carry the design's
+    reasoning and commitments through the work.
+policy:
+  allow_implicit_invocation: true
