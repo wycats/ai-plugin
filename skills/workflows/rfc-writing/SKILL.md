@@ -34,8 +34,8 @@ proposal. Use them to understand what its stages mean, what reviewers expect,
 and who approves advancement. Follow that process when shaping the document
 and proposing its next step.
 
-If the project uses this plugin's staged RFC process—or wants to adopt one to
-drive planning, triage, and canon consolidation—use
+If the project uses this plugin's staged RFC process, or wants to adopt one to
+drive planning, triage, and canon consolidation, use
 [RFC Flow](../rfc-flow/SKILL.md "composition:reference"). If the project has
 no staged process, describe the decision and its basis in ordinary language.
 Agree with the user before introducing formal stages.
@@ -51,7 +51,7 @@ choose a direction long before anyone commits to supporting it.
 
 Across different RFC processes (Ember, Rust, TC39, or custom project tracks),
 these recurring decision questions help you interpret whatever stages the
-project defines and choose useful work—some processes combine adjacent
+project defines and choose useful work. Some processes combine adjacent
 questions into one gate while others keep them separate.
 
 **Is the problem worth pursuing?** Show who encounters it, what they are trying
@@ -91,14 +91,15 @@ use, and implement. Show it in examples before requiring the reader to follow
 its machinery. Aim for the clarity, rigor, and teaching quality of strong RFCs
 in the Rust and Ember ecosystems, while
 [working with and retaining the user's voice, priorities, and emphasis](../../stances/authorial-continuity/SKILL.md "composition:reference")
-as directly communicated. Write the argument in connected prose—especially in
-Motivation, Guide-Level Explanation, Drawbacks, and Rationale and
-Alternatives—rather than collapsing the reasoning into numbered bullet lists.
-Lists earn their place where the material is genuinely enumerable (exact
-validation rules, command options, configuration fields, or open questions),
-not as a substitute for a coherent narrative. Explain alternatives where they
-clarify why this design was chosen, and drawbacks where they expose a cost the
-project is accepting.
+as directly communicated.
+
+Write the argument in connected prose, especially in Motivation, Guide-Level
+Explanation, Drawbacks, and Rationale and Alternatives, rather than collapsing
+the reasoning into numbered bullet lists. Lists earn their place where the
+material is genuinely enumerable (exact validation rules, command options,
+configuration fields, or open questions), not as a substitute for a coherent
+narrative. Explain alternatives where they clarify why this design was chosen,
+and drawbacks where they expose a cost the project is accepting.
 
 Use each template section for the question it helps readers answer. When a
 section has little to contribute, keep it brief. Put investigation logs and
