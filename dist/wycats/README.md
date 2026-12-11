@@ -190,9 +190,13 @@ change what they thought they wanted to say.
 
 ### Design and proposal writing
 
-- **`/rfc-writing`**: develop a proposal's reasoning and commitments as it moves
-  through discussion, implementation, and use. The project's process and the
-  decision ahead guide what the document needs to establish.
+- **`/rfc-flow`**: drive a project's planning, triage, WIP gates,
+  implementation, and canon consolidation through five staged RFC states
+  (`idea`, `proposal`, `accepted`, `available`, `recommended`). Connects epics
+  and tactical work (Recon, PER) to explicit human-confirmed stage gates.
+- **`/rfc-writing`**: draft or revise an individual proposal's reasoning and
+  commitments as it moves through discussion, implementation, and use, or work
+  within an external project's RFC process.
 
 ### Agents
 

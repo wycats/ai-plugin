@@ -17,7 +17,9 @@ A durable design document explains why a change should exist, what shape it
 takes, how it affects the system around it, and what readers can safely carry
 forward. The prose is concise because each sentence has a job in the argument.
 It is precise because future readers will use it without the conversation that
-produced it.
+produced it. Clarity also depends on rhythm and scannability: lead with the
+concrete proposal, keep paragraphs short and single-purpose, show examples
+early, and use plain engineering language over rhetorical filler.
 
 ## The core tension
 

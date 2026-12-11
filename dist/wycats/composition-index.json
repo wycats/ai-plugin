@@ -332,7 +332,7 @@
     {
       "canonicalSource": "./skills/stances/public-design-reasoning/SKILL.md",
       "canonicalSourceIdentity": "skill:public-design-reasoning",
-      "canonicalLine": 73,
+      "canonicalLine": 75,
       "generatedSource": "./skills/public-design-reasoning/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/reader-orientation/SKILL.md",
@@ -1108,9 +1108,134 @@
       "canonicalTargetIdentity": "skill:observational-grounding"
     },
     {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 21,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "load",
+      "context": "activity",
+      "generatedTarget": "./skills/vision-steering/SKILL.md",
+      "canonicalTarget": "./skills/stances/vision-steering/SKILL.md",
+      "canonicalTargetIdentity": "skill:vision-steering"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 23,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/interpretive-synthesis/SKILL.md",
+      "canonicalTarget": "./skills/stances/interpretive-synthesis/SKILL.md",
+      "canonicalTargetIdentity": "skill:interpretive-synthesis"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 28,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/rfc-writing/SKILL.md",
+      "canonicalTarget": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalTargetIdentity": "skill:rfc-writing"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 110,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/collaborative-grounding/SKILL.md",
+      "canonicalTarget": "./skills/stances/collaborative-grounding/SKILL.md",
+      "canonicalTargetIdentity": "skill:collaborative-grounding"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 111,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/gap-reading/SKILL.md",
+      "canonicalTarget": "./skills/stances/gap-reading/SKILL.md",
+      "canonicalTargetIdentity": "skill:gap-reading"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 117,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/steer-by-vision/SKILL.md",
+      "canonicalTarget": "./skills/workflows/steer-by-vision/SKILL.md",
+      "canonicalTargetIdentity": "skill:steer-by-vision"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 125,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/recon/SKILL.md",
+      "canonicalTarget": "./skills/workflows/recon/SKILL.md",
+      "canonicalTargetIdentity": "skill:recon"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 127,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/rfc-writing/SKILL.md",
+      "canonicalTarget": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalTargetIdentity": "skill:rfc-writing"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 132,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/per-cycle/SKILL.md",
+      "canonicalTarget": "./skills/workflows/per-cycle/SKILL.md",
+      "canonicalTargetIdentity": "skill:per-cycle"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 146,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/rfc-writing/SKILL.md",
+      "canonicalTarget": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalTargetIdentity": "skill:rfc-writing"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 163,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/hypothesis-evaluating/SKILL.md",
+      "canonicalTarget": "./skills/stances/hypothesis-evaluating/SKILL.md",
+      "canonicalTargetIdentity": "skill:hypothesis-evaluating"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 181,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/gap-reading/SKILL.md",
+      "canonicalTarget": "./skills/stances/gap-reading/SKILL.md",
+      "canonicalTargetIdentity": "skill:gap-reading"
+    },
+    {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 19,
+      "canonicalLine": 20,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "activity",
@@ -1121,7 +1246,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 21,
+      "canonicalLine": 22,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -1134,6 +1259,16 @@
       "canonicalSourceIdentity": "skill:rfc-writing",
       "canonicalLine": 39,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/rfc-flow/SKILL.md",
+      "canonicalTarget": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalTargetIdentity": "skill:rfc-flow"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-writing",
+      "canonicalLine": 43,
+      "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "passage",
       "generatedTarget": "./skills/collaborative-grounding/SKILL.md",
@@ -1143,7 +1278,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 76,
+      "canonicalLine": 82,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/per-cycle/SKILL.md",
@@ -1153,7 +1288,27 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 129,
+      "canonicalLine": 94,
+      "generatedSource": "./skills/rfc-writing/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/authorial-continuity/SKILL.md",
+      "canonicalTarget": "./skills/stances/authorial-continuity/SKILL.md",
+      "canonicalTargetIdentity": "skill:authorial-continuity"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-writing",
+      "canonicalLine": 126,
+      "generatedSource": "./skills/rfc-writing/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./com.github.copilot/agents/editorial-reader.agent.md",
+      "canonicalTarget": "./agents/editorial-reader.agent.md",
+      "canonicalTargetIdentity": "agent:editorial-reader"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-writing",
+      "canonicalLine": 163,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "passage",

@@ -280,6 +280,24 @@
       ]
     },
     {
+      "source": "skill:rfc-flow",
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "activity": [
+        {
+          "identity": "skill:vision-steering",
+          "generatedSource": "./skills/vision-steering/SKILL.md"
+        }
+      ],
+      "edges": [
+        {
+          "source": "skill:rfc-flow",
+          "target": "skill:vision-steering",
+          "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+          "canonicalLine": 21
+        }
+      ]
+    },
+    {
       "source": "skill:rfc-writing",
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "activity": [
@@ -293,7 +311,7 @@
           "source": "skill:rfc-writing",
           "target": "skill:public-design-reasoning",
           "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
-          "canonicalLine": 19
+          "canonicalLine": 20
         }
       ]
     },

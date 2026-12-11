@@ -165,6 +165,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "identity": "skill:rfc-flow",
+      "exposure": "public"
+    },
+    {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "identity": "skill:rfc-writing",

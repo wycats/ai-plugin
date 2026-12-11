@@ -1,8 +1,9 @@
 ---
 name: rfc-writing
-description: Use when developing or revising an RFC or design proposal,
-  assessing its readiness for a decision, or reconciling it with implementation
-  and experience. Carry the design's reasoning and commitments through the work.
+description: Use when drafting or revising an individual RFC or design proposal,
+  reconciling its prose with implementation and experience, or working inside an
+  external project's RFC process. Carry the design's reasoning and commitments
+  through the work.
 user-invocable: true
 disable-model-invocation: false
 ---
@@ -31,8 +32,11 @@ proposal. Use them to understand what its stages mean, what reviewers expect,
 and who approves advancement. Follow that process when shaping the document
 and proposing its next step.
 
-If the project has no staged process, describe the decision and its basis in
-ordinary language. Agree with the user before introducing formal stages.
+If the project uses this plugin's staged RFC process, or wants to adopt one to
+drive planning, triage, and canon consolidation, use
+[RFC Flow](../rfc-flow/SKILL.md "composition:reference"). If the project has
+no staged process, describe the decision and its basis in ordinary language.
+Agree with the user before introducing formal stages.
 When the design depends on their priorities or experience,
 [develop that part of the account with them](../collaborative-grounding/SKILL.md "composition:load"). A passage or example
 can give them something specific to correct or develop.
@@ -43,8 +47,10 @@ A stage tells participants what has been agreed and what still needs to be
 learned. The activity alone does not establish the stage: a prototype can help
 choose a direction long before anyone commits to supporting it.
 
-These decisions recur in staged processes. Use them to interpret the project's
-requirements and choose useful work.
+Across different RFC processes (Ember, Rust, TC39, or custom project tracks),
+these recurring decision questions help you interpret whatever stages the
+project defines and choose useful work. Some processes combine adjacent
+questions into one gate while others keep them separate.
 
 **Is the problem worth pursuing?** Show who encounters it, what they are trying
 to do, and where current approaches fall short. Explore enough alternatives to
@@ -78,21 +84,49 @@ what that episode changes about the design and its commitments.
 
 ## Write the design people need to understand
 
-Build the account around the behavior someone should be able to understand,
-use, and implement. Show it in examples before requiring the reader to follow
-its machinery. Explain alternatives where they clarify why this design was
-chosen, and drawbacks where they expose a cost the project is accepting.
+Before drafting, read nearby repository docs and the user's own phrasing so the
+proposal uses the project's real idioms rather than generic boilerplate. Build
+the account around the behavior someone should be able to understand, use, and
+implement, aiming for the clarity, rigor, and teaching quality of strong RFCs
+in the Rust and Ember ecosystems while
+[working with and retaining the user's voice, priorities, and emphasis](../authorial-continuity/SKILL.md "composition:reference").
+
+State what the RFC proposes in the first two or three sentences of Summary,
+before background or caveats, and show the design in concrete examples before
+requiring the reader to follow its machinery. Keep problem framing
+(`Motivation`) distinct from the proposed solution (`Guide-Level Explanation`)
+so readers never have to wade through background to discover what is actually
+changing.
+
+Write the argument in connected prose, especially in Motivation, Guide-Level
+Explanation, Drawbacks, and Rationale and Alternatives, rather than collapsing
+the reasoning into numbered listicles. At the same time, avoid the opposite
+trap of dense walls of text: keep paragraphs short and single-purpose
+(typically 2 to 4 sentences), broken up by concrete code or CLI examples and
+clear subheadings. Lists earn their place where the material is genuinely
+enumerable (exact validation rules, command options, configuration fields, or
+open questions), not as a substitute for a coherent narrative.
+
+Watch for generative rhetorical filler such as throat-clearing openings,
+"not X, it's Y" contrast templates, em-dash-heavy pivots, and bold-lead-in
+bullet recaps. They signal that the prose is leaning on template phrasing
+instead of concrete engineering reasoning. Explain alternatives where they
+clarify why this design was chosen, and drawbacks where they expose a cost the
+project is accepting.
 
 Use each template section for the question it helps readers answer. When a
 section has little to contribute, keep it brief. Put investigation logs and
 execution details in supporting records, with links where they substantiate a
 claim or preserve an unresolved question.
 
-After drafting, read from the position of someone encountering the proposal
-for the first time. Can they see why the change matters and how it would work?
-Where a sentence adds another claim, decide whether the reader needs it there.
-Explain the relationship when it matters, and remove the claim when it adds
-nothing to the decision.
+Before handing a draft to the user, read it as someone encountering the
+proposal for the first time (or invite
+[Editorial Reader](../../com.github.copilot/agents/editorial-reader.agent.md "composition:reference")
+for a fresh pass). Check three things specifically: is the concrete proposal
+clear in the opening lines, are any paragraphs dense walls of text, and does
+any passage read like generic boilerplate rather than the project's real voice?
+Where a sentence adds another claim, explain the relationship when it matters,
+and remove the claim when it adds nothing to the decision.
 
 ## Return discoveries to the design
 
