@@ -88,13 +88,17 @@ what that episode changes about the design and its commitments.
 
 Build the account around the behavior someone should be able to understand,
 use, and implement. Show it in examples before requiring the reader to follow
-its machinery. Write the argument in connected prose—especially in Motivation,
-Guide-Level Explanation, Drawbacks, and Rationale and Alternatives—rather than
-collapsing the reasoning into numbered bullet lists. Lists earn their place
-where the material is genuinely enumerable (exact validation rules, command
-options, configuration fields, or open questions), not as a substitute for a
-coherent narrative. Explain alternatives where they clarify why this design was
-chosen, and drawbacks where they expose a cost the project is accepting.
+its machinery. Aim for the clarity, rigor, and teaching quality of strong RFCs
+in the Rust and Ember ecosystems, while
+[working with and retaining the user's voice, priorities, and emphasis](../../stances/authorial-continuity/SKILL.md "composition:reference")
+as directly communicated. Write the argument in connected prose—especially in
+Motivation, Guide-Level Explanation, Drawbacks, and Rationale and
+Alternatives—rather than collapsing the reasoning into numbered bullet lists.
+Lists earn their place where the material is genuinely enumerable (exact
+validation rules, command options, configuration fields, or open questions),
+not as a substitute for a coherent narrative. Explain alternatives where they
+clarify why this design was chosen, and drawbacks where they expose a cost the
+project is accepting.
 
 Use each template section for the question it helps readers answer. When a
 section has little to contribute, keep it brief. Put investigation logs and
