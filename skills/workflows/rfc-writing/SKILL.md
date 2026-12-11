@@ -88,7 +88,12 @@ what that episode changes about the design and its commitments.
 
 Build the account around the behavior someone should be able to understand,
 use, and implement. Show it in examples before requiring the reader to follow
-its machinery. Explain alternatives where they clarify why this design was
+its machinery. Write the argument in connected prose—especially in Motivation,
+Guide-Level Explanation, Drawbacks, and Rationale and Alternatives—rather than
+collapsing the reasoning into numbered bullet lists. Lists earn their place
+where the material is genuinely enumerable (exact validation rules, command
+options, configuration fields, or open questions), not as a substitute for a
+coherent narrative. Explain alternatives where they clarify why this design was
 chosen, and drawbacks where they expose a cost the project is accepting.
 
 Use each template section for the question it helps readers answer. When a
