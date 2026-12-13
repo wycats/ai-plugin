@@ -29,12 +29,19 @@ const toolGroupsSchema = z.object({
 }).catchall(toolGroup)
   .describe("Named groups of tool identifiers. Agent source files reference group names, and the build expands them to concrete tool lists. Names that don't match a group key pass through as literals, except communication, which contributes no tools when omitted.");
 
+const mcpServerSchema = z.strictObject({
+  command: z.string().min(1).describe("Executable name on PATH or launcher command for the stdio MCP server."),
+  args: z.array(z.string()).optional().describe("Command arguments passed to the stdio MCP server."),
+  env: z.record(z.string(), z.string()).optional().describe("Optional environment variables for the MCP server process."),
+});
+
 export const buildConfigSchema = z.strictObject({
   $schema: z.string().optional().describe("Path to this schema file. Enables editor validation and autocomplete."),
   target: buildTargetSchema.describe("Build target platform. VS Code builds to out/wycats/; Claude Code builds to out/claude-code/; Codex builds to out/codex/; Pi builds to out/pi/; Antigravity builds to out/antigravity/."),
   models: modelsSchema,
   thinkingLevels: z.record(z.string(), modelMapping).optional().describe("Optional target-specific thinking levels keyed by abstract model role. Pi projects these into pi-subagents agent profiles."),
   toolGroups: toolGroupsSchema,
+  mcpServers: z.record(z.string(), mcpServerSchema).optional().describe("Optional stdio MCP servers projected into host-native plugin manifests (defaults to glade-board mcp when omitted on supported hosts). Pass {} to disable MCP projection."),
   hookMatchers: z.object({
     "terminal": z.string().optional().describe("Matcher for terminal hooks, e.g. Bash."),
     "edit": z.string().optional().describe("Matcher for edit hooks, e.g. Write|Edit|MultiEdit."),
