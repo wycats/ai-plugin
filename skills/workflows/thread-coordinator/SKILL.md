@@ -1,7 +1,7 @@
 ---
 name: thread-coordinator
 description: >-
-  Use when separate Codex chats need to work together: ownership or
+  Use when separate chats or delegated efforts need to work together: ownership or
   dependencies are unclear, a result needs to reach another effort, work has
   stalled between handoffs, or the user wants ongoing coordination. Keep each
   effort connected to the shared purpose and make the next action clear.
@@ -23,6 +23,12 @@ track of relationships they may not see: a discovery that changes another
 assignment, a dependency that has become available, or a decision waiting in a
 chat the user has not revisited. Resolve those relationships while leaving
 implementation and its detailed reasoning with the people and agents doing it.
+
+When another colleague could own a useful contribution,
+[develop the assignment and continuing collaboration](../delegation/SKILL.md "composition:reference").
+Delegation makes the problem available to that colleague and follows their
+contribution. Coordination keeps its consequences connected to the other
+efforts and the user's developing judgment.
 
 ## Establish the scope and recover current state
 
@@ -80,6 +86,13 @@ to the shared outcome, and the source needed to work from it. Include
 constraints and decisions that would otherwise have to be inferred again.
 When ownership changes, make clear what each participant is now responsible
 for so both can proceed from the same arrangement.
+
+Colleagues can also exchange directly when the host and agreed scope support
+it. A local clarification can remain close to the work; a finding that changes
+shared constraints, another assignment, or a user decision needs the
+coordinator's attention. Keep the relevant finding and next responsibility
+visible without relaying every exchange. Visibility does not itself establish
+that an owner has accepted a change.
 
 Read the reply and subsequent work to check that the recipient has taken up
 the assignment. If progress stalls, inspect what is missing before
@@ -152,9 +165,16 @@ for a meaningful change. Retain its cursors so subsequent checks can focus on
 new information. Treat an unavailable chat as a gap in observation.
 
 `send_message_to_thread` continues an existing chat when the user has authorized
-messaging it. A request from another agent does not supply that authorization.
+messaging it. Apply the user's existing authorization to the exchange and
+participants it covers. A request from another agent does not expand that scope.
 `create_thread` requires an explicit user request for a new chat. Bounded work
 within the current effort can use subagents when delegation is authorized.
+
+When the host exposes delegation tools, inspect their collaborator catalog and
+capabilities before dispatch. Retain assignment references for recovery and
+use quiet runtime waits when available. A host without direct colleague
+messaging can still share artifacts as context; carry consequential updates
+through the coordinator's authorized channel and verify uptake separately.
 
 For requested ongoing follow-up, use the host's automation tool and its current
 scheduling and notification contract. Keep effort-specific scope, cadence, and
