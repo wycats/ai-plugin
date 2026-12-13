@@ -723,6 +723,49 @@
       "canonicalTargetIdentity": "skill:per-cycle"
     },
     {
+      "canonicalSource": "./skills/workflows/delegation/SKILL.md",
+      "canonicalSourceIdentity": "skill:delegation",
+      "canonicalLine": 23,
+      "generatedSource": "./skills/delegation/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/thread-coordinator/SKILL.md",
+      "canonicalTarget": "./skills/workflows/thread-coordinator/SKILL.md",
+      "canonicalTargetIdentity": "skill:thread-coordinator"
+    },
+    {
+      "canonicalSource": "./skills/workflows/delegation/SKILL.md",
+      "canonicalSourceIdentity": "skill:delegation",
+      "canonicalLine": 68,
+      "generatedSource": "./skills/delegation/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/collaborative-rereading/SKILL.md",
+      "canonicalTarget": "./skills/workflows/collaborative-rereading/SKILL.md",
+      "canonicalTargetIdentity": "skill:collaborative-rereading"
+    },
+    {
+      "canonicalSource": "./skills/workflows/delegation/SKILL.md",
+      "canonicalSourceIdentity": "skill:delegation",
+      "canonicalLine": 75,
+      "generatedSource": "./skills/delegation/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/observational-grounding/SKILL.md",
+      "canonicalTarget": "./skills/stances/observational-grounding/SKILL.md",
+      "canonicalTargetIdentity": "skill:observational-grounding"
+    },
+    {
+      "canonicalSource": "./skills/workflows/delegation/SKILL.md",
+      "canonicalSourceIdentity": "skill:delegation",
+      "canonicalLine": 119,
+      "generatedSource": "./skills/delegation/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/interpretive-synthesis/SKILL.md",
+      "canonicalTarget": "./skills/stances/interpretive-synthesis/SKILL.md",
+      "canonicalTargetIdentity": "skill:interpretive-synthesis"
+    },
+    {
       "canonicalSource": "./skills/workflows/gh-resolve-review-threads/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-resolve-review-threads",
       "canonicalLine": 20,
@@ -1382,7 +1425,17 @@
     {
       "canonicalSource": "./skills/workflows/thread-coordinator/SKILL.md",
       "canonicalSourceIdentity": "skill:thread-coordinator",
-      "canonicalLine": 68,
+      "canonicalLine": 28,
+      "generatedSource": "./skills/thread-coordinator/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/delegation/SKILL.md",
+      "canonicalTarget": "./skills/workflows/delegation/SKILL.md",
+      "canonicalTargetIdentity": "skill:delegation"
+    },
+    {
+      "canonicalSource": "./skills/workflows/thread-coordinator/SKILL.md",
+      "canonicalSourceIdentity": "skill:thread-coordinator",
+      "canonicalLine": 74,
       "generatedSource": "./skills/thread-coordinator/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -1393,7 +1446,7 @@
     {
       "canonicalSource": "./skills/workflows/thread-coordinator/SKILL.md",
       "canonicalSourceIdentity": "skill:thread-coordinator",
-      "canonicalLine": 71,
+      "canonicalLine": 77,
       "generatedSource": "./skills/thread-coordinator/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/steer-by-vision/SKILL.md",
@@ -1403,7 +1456,7 @@
     {
       "canonicalSource": "./skills/workflows/thread-coordinator/SKILL.md",
       "canonicalSourceIdentity": "skill:thread-coordinator",
-      "canonicalLine": 113,
+      "canonicalLine": 126,
       "generatedSource": "./skills/thread-coordinator/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/collaborative-grounding/SKILL.md",

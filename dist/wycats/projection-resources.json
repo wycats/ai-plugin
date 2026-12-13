@@ -129,6 +129,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./skills/workflows/delegation/SKILL.md",
+      "generatedSource": "./skills/delegation/SKILL.md",
+      "identity": "skill:delegation",
+      "exposure": "public"
+    },
+    {
       "canonicalSource": "./skills/workflows/gh-resolve-review-threads/SKILL.md",
       "generatedSource": "./skills/gh-resolve-review-threads/SKILL.md",
       "identity": "skill:gh-resolve-review-threads",

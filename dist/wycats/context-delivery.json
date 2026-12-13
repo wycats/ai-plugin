@@ -208,6 +208,12 @@
       ]
     },
     {
+      "source": "skill:delegation",
+      "generatedSource": "./skills/delegation/SKILL.md",
+      "activity": [],
+      "edges": []
+    },
+    {
       "source": "skill:gh-resolve-review-threads",
       "generatedSource": "./skills/gh-resolve-review-threads/SKILL.md",
       "activity": [
