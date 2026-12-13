@@ -159,6 +159,44 @@
       },
       "description": "Named groups of tool identifiers. Agent source files reference group names, and the build expands them to concrete tool lists. Names that don't match a group key pass through as literals, except communication, which contributes no tools when omitted."
     },
+    "mcpServers": {
+      "description": "Optional stdio MCP servers projected into host-native plugin manifests (defaults to glade-board mcp when omitted on supported hosts). Pass {} to disable MCP projection.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Executable name on PATH or launcher command for the stdio MCP server."
+          },
+          "args": {
+            "description": "Command arguments passed to the stdio MCP server.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "env": {
+            "description": "Optional environment variables for the MCP server process.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "additionalProperties": false
+      }
+    },
     "hookMatchers": {
       "description": "Claude Code hook matcher strings keyed by neutral hook tool name. Used when building consolidated hooks.json.",
       "type": "object",

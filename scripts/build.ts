@@ -44,6 +44,7 @@ import { PI_PROFILE, piAgentContext } from "./pi-profile.ts";
 import { createProjectionPlan, projectionResourceMap, type ProjectionPlan, type ProjectedResource } from "./projection-plan.ts";
 import { contextDeliveryIndex } from "./context-delivery.ts";
 import { antigravityAgentMetadata, writeAntigravityManifest, validateAntigravityModels } from "./antigravity-projection.ts";
+import { DEFAULT_BOARD_MCP_SERVERS, writeHostMcpConfig } from "./mcp-projection.ts";
 import { writePersistentContext } from "./persistent-context.ts";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -66,6 +67,7 @@ interface CodexPluginJson extends PluginMetadata {
   license?: string;
   keywords?: string[];
   skills?: string;
+  mcpServers?: string;
   interface: {
     displayName: string;
     shortDescription: string;
@@ -688,11 +690,15 @@ async function build() {
     JSON.stringify(packageJson, null, 2) + "\n",
   );
 
+  const mcpServers = config.mcpServers ?? DEFAULT_BOARD_MCP_SERVERS;
+
   if (config.target === ANTIGRAVITY_TARGET) {
     await writeAntigravityManifest(outDir, pluginMeta);
+    const mcpPath = await writeHostMcpConfig("antigravity", outDir, mcpServers);
     console.log(`Built to ${relative(ROOT, outDir)}/`);
     console.log(`  agents: ${String(agentPaths.length)}, skills: ${String(allSkillPaths.length)}`);
     console.log("  persistent guidance: native always-on rules");
+    if (mcpPath) console.log(`  mcp: ${mcpPath}`);
   } else if (isPi) {
     await writePiCapabilityReport(outDir, plan);
     console.log(`Built to ${relative(ROOT, outDir)}/`);
@@ -709,7 +715,9 @@ async function build() {
       description: pluginMeta.description,
     };
 
-    // CC auto-discovers agents/, skills/, and hooks/ from the plugin root.
+    const mcpPath = await writeHostMcpConfig("claude-code", outDir, mcpServers);
+
+    // CC auto-discovers agents/, skills/, .mcp.json, and hooks/ from the plugin root.
     // Explicit paths in the manifest override auto-discovery and have strict
     // validation — omitting them lets CC find everything in default locations.
 
@@ -726,10 +734,12 @@ async function build() {
       `  skills:       ${String(skillPaths.length)} workflow + ${String(stancePaths.length)} stances = ${String(allSkillPaths.length)}`,
     );
     console.log(`  hooks:        ${String(hookPaths.length)}`);
+    if (mcpPath) console.log(`  mcp:          ${mcpPath}`);
     console.log(`  manifest:     .claude-plugin/plugin.json`);
   } else if (isCodex) {
     // Codex discovers skills and the generated context hook from fixed paths.
     // Agents remain reference material; authored policy hooks are omitted.
+    const mcpPath = await writeHostMcpConfig("codex", outDir, mcpServers);
     const codexManifest: CodexPluginJson = {
       name: pluginMeta.name,
       version: pluginMeta.version,
@@ -743,6 +753,7 @@ async function build() {
       license: "MIT",
       keywords: ["codex", "agents", "skills", "workflow", "review"],
       skills: "./skills/",
+      ...(mcpPath ? { mcpServers: mcpPath } : {}),
       interface: {
         displayName: pluginMeta.name,
         shortDescription: "Personal workflow skills for Codex",
@@ -773,10 +784,12 @@ async function build() {
     console.log(
       `  skills:       ${String(skillPaths.length)} workflow + ${String(stancePaths.length)} stances = ${String(allSkillPaths.length)}`,
     );
+    if (mcpPath) console.log(`  mcp:          ${mcpPath}`);
     console.log(`  manifest:     .codex-plugin/plugin.json`);
   } else {
-    // VS Code: copy instructions; generate plugin.json
+    // VS Code: copy instructions; generate plugin.json + .mcp.json
     const instructionPaths = plan.resources.filter(({ resource }) => resource.kind === "instruction" && !resource.persistentContext).map(({ pluginPath }) => pluginPath);
+    const mcpPath = await writeHostMcpConfig("vscode", outDir, mcpServers);
 
     const manifest = vscodePluginManifest(pluginMeta, { agentPaths, instructionPaths });
     await writeFile(join(outDir, "plugin.json"), JSON.stringify(manifest, null, 2) + "\n");
@@ -788,6 +801,7 @@ async function build() {
     );
     console.log(`  instructions: ${String(instructionPaths.length)}`);
     console.log(`  hooks:        ${String(hookPaths.length)}`);
+    if (mcpPath) console.log(`  mcp:          ${mcpPath}`);
   }
 }
 
