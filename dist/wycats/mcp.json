@@ -3,8 +3,10 @@
   "mcpServers": {
     "glade-board": {
       "type": "stdio",
-      "command": "glade-board",
+      "command": "npx",
       "args": [
+        "-y",
+        "@gladeai/agent-plugins-board",
         "mcp"
       ]
     }
