@@ -17,7 +17,7 @@ void test("projects glade-board stdio MCP config to host-native filenames and fo
     const agyJson = JSON.parse(await readFile(join(dir, "mcp_config.json"), "utf8")) as unknown;
     assert.deepEqual(agyJson, {
       mcpServers: {
-        "glade-board": { command: "glade-board", args: ["mcp"] },
+        "glade-board": { command: "npx", args: ["-y", "@gladeai/agent-plugins-board", "mcp"] },
       },
     });
 
@@ -32,7 +32,11 @@ void test("projects glade-board stdio MCP config to host-native filenames and fo
     assert.deepEqual(vscodeMcp, {
       $schema: AGENT_PLUGINS_MCP_SCHEMA,
       mcpServers: {
-        "glade-board": { type: "stdio", command: "glade-board", args: ["mcp"] },
+        "glade-board": {
+          type: "stdio",
+          command: "npx",
+          args: ["-y", "@gladeai/agent-plugins-board", "mcp"],
+        },
       },
     });
 
