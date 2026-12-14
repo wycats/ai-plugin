@@ -178,6 +178,10 @@ change what they thought they wanted to say.
 - **`/steer-by-vision`**: recover what the work should make possible, compare
   plausible next moves, and recommend a direction. Carry the reasons and useful
   alternatives forward so new evidence can inform the next choice.
+- **`/triage-loose-ends`**: sort accumulated session loose ends (open PRs,
+  local tooling glitches, side discoveries, or cross-project follow-ups) into
+  an ordered plan through adaptive, one-at-a-time questioning, routing durable
+  follow-ups into each owning project's existing process.
 - **`/per-cycle`**: organize preparation, implementation, and independent review
   of a consequential change. Participants keep expectations available for
   comparison with the work and reconsider the approach together as they learn.
