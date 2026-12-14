@@ -6,11 +6,29 @@
   import QuestionGuide from './QuestionGuide.svelte';
   import ReadingIndex from './ReadingIndex.svelte';
   import ReturnLink from './ReturnLink.svelte';
+  import { paper } from '../paper.svelte.ts';
+  import { getProvenance } from '../provenance.svelte.ts';
+  import { contentsState, locateSections } from '../contents-state.svelte.ts';
+  import { carryLinks } from '../attachments/carry.ts';
 
   let { navigation }: { navigation: Navigation } = $props();
   let { current, storySections, storyTitle, editionCopy, tryingUrl, styleUrl } = $derived(navigation);
   const active = (href: string) => current.publicUrl === href ? 'page' : undefined;
+
+  const provenance = getProvenance();
+  const contents = contentsState(() => navigation, () => provenance.arrival.question);
+  let arrival = $derived(current.role === 'story'
+    ? { passage: contents.origin, note: false, question: null }
+    : provenance.arrival);
+
+  function openFrom(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('[data-open-question], [data-open-contents]');
+    if (button) contents.openFrom(button);
+  }
 </script>
+
+<svelte:document onclick={openFrom} />
 
 {#snippet sections(local = false)}
   {@const href = local ? current.publicUrl : '/'}
@@ -27,18 +45,22 @@
   </ul>
 {/snippet}
 
-<button class="contents-toggle folio-action" aria-label="Contents" aria-controls="contents" aria-expanded="false" aria-haspopup="dialog" hidden>
+<button class="contents-toggle folio-action" aria-label="Contents" aria-controls="contents" aria-expanded={contents.open} aria-haspopup="dialog" hidden={!paper.mounted}
+  onclick={event => contents.openFrom(event.currentTarget)}>
   <FolioIcon /><span>Contents</span>
 </button>
-<dialog id="contents" aria-labelledby="contents-title">
+<dialog id="contents" closedby="any" onclose={contents.closed}
+  {@attach contents.attach} {@attach carryLinks(() => arrival, provenance.carryable)}
+  {@attach (node) => locateSections(node, current.publicUrl)} aria-labelledby="contents-title">
   <div class="contents-heading">
     <h2 id="contents-title">Contents</h2>
     <p class="contents-parts"><a href="#contents-chapters">chapters</a><a href="#contents-questions">questions</a><a href="#contents-index">index</a></p>
-    <button class="edge-close" data-close-dialog aria-label="Close contents"><CloseMark /></button>
+    <button class="edge-close" data-close-dialog commandfor="contents" command="close"
+      onclick={event => event.currentTarget.closest('dialog')!.close()} aria-label="Close contents"><CloseMark /></button>
   </div>
   <nav class="contents-body" aria-label="Building together and its readings">
     {#if current.role !== 'story'}
-      <p class="contents-origin" data-origin hidden><ReturnLink label="Return to the passage" /></p>
+      <p class="contents-origin" data-origin hidden={!provenance.returnInfo}><ReturnLink label="Return to the passage" /></p>
     {/if}
     <section id="contents-chapters" class="contents-chapters" aria-label="Chapters" tabindex="-1">
       <div class="contents-column">
@@ -47,8 +69,10 @@
           {@render sections()}
         {:else}
           <details class="story-outline"><summary><span>Chapters</span><FoldedTab /></summary>{@render sections()}</details>
+          {#key current.publicUrl}
           <div class="local-reading-heading"><a href={current.publicUrl} aria-current="page"><span class="entry-title">{current.title}</span></a></div>
           {@render sections(true)}
+          {/key}
         {/if}
       </div>
       <div class="contents-colophon">

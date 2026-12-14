@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { artwork } from '../paper.svelte.ts';
   let { reprise = false }: { reprise?: boolean } = $props();
   const base = '/assets/illustrations/diagram-recomposed';
-  const href = base + '-light.png';
+  let href = $derived(artwork(base));
 </script>
 
 <figure id={reprise ? 'return-cycle' : 'opening-cycle'} class="manuscript-cycle" class:cycle-reprise={reprise}>

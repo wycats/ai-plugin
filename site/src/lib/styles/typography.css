@@ -4,6 +4,7 @@
 @font-face{font-family:Manuscript;src:url('/assets/fonts/fellowhand-reading-2026-11-07-integrated.woff2');font-weight:400;font-display:swap;unicode-range:U+20,U+61-7A}
 main{max-width:800px;margin:0 auto;padding:calc(var(--tools-height,66px) + 34px) 44px 70px}
 .story-reading main{max-width:1180px}
+.prose{overflow-wrap:anywhere}
 .story-reading article>:is(p,h1,h2,h3,blockquote,ul,ol){max-width:680px}
 [data-note-layout="inline"] main{max-width:800px}
 [data-note-layout="inline"] article>:is(p,h1,h2,h3,blockquote,ul,ol){max-width:none}
@@ -37,7 +38,7 @@ figure{margin:28px 0 32px}
 .cycle-reprise{max-width:760px}
 /* The drawing accompanies the intuition at the opening and the reflection
    at the close. Its complete cycle stays legible when the columns stack. */
-.cycle-spread{display:grid;gap:26px;margin:32px 0 48px;align-items:center}
+.cycle-spread{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin:32px 0 48px;align-items:center}
 .cycle-copy{min-width:0;max-width:680px}
 .cycle-copy>:last-child,.cycle-return>p{margin-bottom:0}
 .cycle-spread .manuscript-cycle{width:100%;max-width:700px;margin:0}

@@ -8,6 +8,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
   },
-  use: { baseURL },
+  use: { baseURL, viewport: { width: 1024, height: 800 } },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

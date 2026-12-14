@@ -4,7 +4,7 @@
 .tether path{fill:none;stroke:var(--tether);stroke-width:1.2;stroke-linecap:round}
 .marginal-note{position:relative;width:auto;max-width:560px;margin:20px 0 32px;padding:48px 0 0;font-size:20px;line-height:1.45}
 .note-title{position:relative;font:400 30px/1.25 Manuscript,serif;text-transform:none;margin:0 0 22px;padding-left:var(--compact-titleInset);min-height:42px;max-width:none}
-.note-title a{text-decoration:none;color:var(--green)}
+.note-title a{display:inline-block;text-decoration:none;color:var(--green)}
 .note-title br{display:none}
 .note-title .initial{position:absolute;width:var(--compact-width);height:auto;left:var(--compact-left);top:var(--compact-top);pointer-events:none;mask-image:linear-gradient(to right,transparent var(--compact-fadeStart),#000 var(--compact-fadeEnd))}
 .marginal-note p{margin:0 0 16px}
