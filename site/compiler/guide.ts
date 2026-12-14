@@ -7,8 +7,8 @@
 // The account is a sequence of units. Each unit is one or more paragraphs
 // with one linked {phrase}, and a note on the reading that phrase leads to.
 // A question may also name the reading its account follows most closely; the
-// guide then opens and closes with that reading. guide.js draws the joining
-// strokes between phrases and notes when the margin has room.
+// guide then opens and closes with that reading. `src/lib/attachments/guides.ts`
+// draws the joining strokes between phrases and notes when the margin has room.
 import { resumeHref } from './edition.ts';
 import type { Excerpt, GuideReading, Question, ReadingNote, ResolvedGuide, Segment } from './types.ts';
 
