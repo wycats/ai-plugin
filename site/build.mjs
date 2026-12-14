@@ -315,7 +315,7 @@ function describe(page) {
   const essay = rendered[0].description;
   if (page.file === source) return `${essay} An essay written to a coding agent, in a reading edition with the stances and workflows it links.`;
   if (editorial.has(page.file)) return page.file === tryingSource
-    ? 'What installing the wycats plugin gives a coding agent, how installation differs from trusting its guidance, and a first investigation to try.'
+    ? 'Why does one edit trigger three calculations? Set up the wycats plugin and try a first investigation with your coding agent using Recon.'
     : 'How the reading edition of Building together writes the guides, notes, and navigation it adds around the canonical texts.';
   const label = kinds[page.kind]?.label;
   return `${gloss(page) || essay} ${label ? `A ${label}` : 'A reading'} from the wycats plugin, read alongside Building together.`;

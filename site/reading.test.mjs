@@ -423,14 +423,21 @@ test('the page on trying the plugin quotes the setup guide exactly and hands off
     // Setup belongs to the repository's documentation. Each hand-off names a
     // document, and a section of it, that exists in this checkout.
     const handoffs = descendants(article, n => n.tagName === 'a').map(n => attr(n, 'href')).filter(href => href.startsWith(repository));
-    assert.ok(handoffs.length >= 5);
     for (const href of handoffs) {
       const [file, section] = href.slice(repository.length).split('#');
       assert.match(file, /^docs\/[a-z-]+\.md$/);
       if (section) assert.ok((await sections(file)).has(section), `${file} has no section #${section}`);
     }
-    for (const section of ['install-in-codex', 'claude-code-persistent-guidance', 'vs-code-local-registration', 'try-a-first-investigation']) {
-      assert.ok(handoffs.includes(`${repository}docs/setup.md#${section}`), `Trying the plugin hands off to ${section}`);
+    for (const destination of [
+      'setup.md#install-in-codex',
+      'setup.md#claude-code-persistent-guidance',
+      'setup.md#vs-code-local-registration',
+      'antigravity.md#install-and-update',
+      'setup.md#pi-recon-profile',
+      'setup.md#try-a-first-investigation',
+      'persistent-guidance.md#delivery-by-target',
+    ]) {
+      assert.ok(handoffs.includes(`${repository}docs/${destination}`), `Trying the plugin hands off to ${destination}`);
     }
     // A quotation is the credited document's exact words.
     const quotes = descendants(article, n => n.tagName === 'blockquote');
