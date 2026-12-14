@@ -1,6 +1,6 @@
 /** Build from canonical sources, validate with the receiving host, then install.
  * The same command updates an existing installation through Antigravity's CLI. */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { access, readFile, stat } from "node:fs/promises";
 import { constants } from "node:fs";
 import { homedir } from "node:os";
@@ -27,15 +27,67 @@ export function installOptions(args: string[]) {
   return { config, agy, dryRun };
 }
 
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function isRetryableWindowsInstallError(error: unknown): boolean {
+  const stderrVal =
+    typeof error === "object" && error !== null && "stderr" in error
+      ? (error as { stderr?: unknown }).stderr
+      : undefined;
+  const stderrText =
+    typeof stderrVal === "string"
+      ? stderrVal
+      : Buffer.isBuffer(stderrVal)
+        ? stderrVal.toString("utf8")
+        : "";
+  const msg = error instanceof Error ? `${error.message} ${stderrText}` : String(error);
+  return /EACCES|EPERM|EBUSY|Access is denied|being used by another process/i.test(msg);
+}
+
+export function runWithCapturedStderr(command: string, args: string[]): void {
+  const result = spawnSync(command, args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["inherit", "inherit", "pipe"],
+  });
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const code = result.status !== null ? String(result.status) : (result.signal ?? "unknown");
+    const error = new Error(
+      `Command failed (${code}): ${command} ${args.join(" ")}`,
+    ) as Error & { status?: number | null; stderr?: string };
+    error.status = result.status;
+    error.stderr = result.stderr;
+    throw error;
+  }
+}
+
 /** A rejected package must never reach the install step. */
 export function installValidatedPackage(
   agy: string, output: string, dryRun: boolean,
-  run: (command: string, args: string[]) => void = (command, args) => {
-    execFileSync(command, args, { cwd: ROOT, stdio: "inherit" });
-  },
+  run: (command: string, args: string[]) => void = runWithCapturedStderr,
+  options?: { platform?: NodeJS.Platform; sleep?: (ms: number) => void },
 ): void {
   run(agy, ["plugin", "validate", "--strict", output]);
-  if (!dryRun) run(agy, ["plugin", "install", output]);
+  if (dryRun) return;
+  const platform = options?.platform ?? process.platform;
+  const sleep = options?.sleep ?? sleepSync;
+  const maxAttempts = platform === "win32" ? 4 : 1;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      run(agy, ["plugin", "install", output]);
+      return;
+    } catch (error: unknown) {
+      if (attempt < maxAttempts && isRetryableWindowsInstallError(error)) {
+        sleep(250 * attempt);
+        continue;
+      }
+      throw error;
+    }
+  }
 }
 
 async function main() {

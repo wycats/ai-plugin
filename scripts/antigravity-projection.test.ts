@@ -10,7 +10,7 @@ import { discoverResourceFiles } from "./resource-discovery.ts";
 import { loadCanonicalComposition, parseCompositionLinks, projectCompositionLinks } from "./resource-composition.ts";
 import { createProjectionPlan } from "./projection-plan.ts";
 import { validateAntigravityModels } from "./antigravity-projection.ts";
-import { installOptions, installValidatedPackage } from "./install-antigravity.ts";
+import { installOptions, installValidatedPackage, runWithCapturedStderr } from "./install-antigravity.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const exec = promisify(execFile);
@@ -115,6 +115,43 @@ void test("installer stops on host validation failure and dry-run leaves install
   installValidatedPackage("agy", "/package with spaces", false, acceptingRunner);
   assert.equal(installed.revision, "new");
   assert.deepEqual(calls.at(-1), ["plugin", "install", "/package with spaces"]);
+});
+
+void test("installer retries transient Windows file-lock stderr from child process", async () => {
+  const scratch = await mkdtemp(join(tmpdir(), "antigravity-retry-"));
+  try {
+    const stateFile = join(scratch, "attempts.txt");
+    const fakeAgy = join(scratch, "fake-agy.mjs");
+    const script = [
+      `import { existsSync, readFileSync, writeFileSync } from "node:fs";`,
+      `const args = process.argv.slice(2);`,
+      `if (args[1] === "validate") process.exit(0);`,
+      `const stateFile = ${JSON.stringify(stateFile)};`,
+      `const count = existsSync(stateFile) ? Number(readFileSync(stateFile, "utf8")) + 1 : 1;`,
+      `writeFileSync(stateFile, String(count));`,
+      `if (count < 3) {`,
+      `  process.stderr.write("rename failed: EPERM: operation not permitted\\n");`,
+      `  process.exit(1);`,
+      `}`,
+    ].join("\n");
+    await writeFile(fakeAgy, script, "utf8");
+
+    const delays: number[] = [];
+    installValidatedPackage(
+      fakeAgy,
+      scratch,
+      false,
+      (command, args) => { runWithCapturedStderr(process.execPath, [command, ...args]); },
+      {
+        platform: "win32",
+        sleep: (ms) => { delays.push(ms); },
+      },
+    );
+    assert.equal(await readFile(stateFile, "utf8"), "3");
+    assert.deepEqual(delays, [250, 500]);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 });
 
 
