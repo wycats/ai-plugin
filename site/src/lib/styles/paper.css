@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light;
+  --paper: light-dark(#f8f5ed, #24211d);
+  --ink: light-dark(#302b25, #e9e3d7);
+  --muted: light-dark(#686055, #b9b1a4);
+  --green: light-dark(#4e643d, #b5c59b);
+  --red: light-dark(#9e4636, #d29379);
+  --link: light-dark(#285c68, #9bc1ca);
+  --rule: light-dark(#bcb3a3, #625b4e);
+  --wash: light-dark(#efeadf, #302c25);
+  --folio-fill: light-dark(#e9eddf, #36382c);
+  --folio-ink: light-dark(#35452b, #d8dfc4);
+  --folio-edge: light-dark(#8a9575, #7d8067);
+  --tab-fill: light-dark(#e3dac4, #484535);
+  --tab-ink: light-dark(#493c26, #eee3c9);
+  --tab-edge: light-dark(#a39476, #82775c);
+  --pen: light-dark(#74865d, #84946b);
+  --tether: light-dark(#9e4636, #bc6150);
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 24px/1.58 Newsreader,Georgia,serif;font-optical-sizing:auto;text-wrap:pretty}
+dialog{color:var(--ink);background:var(--paper);border:1px solid var(--rule);box-shadow:0 18px 70px #0006;overscroll-behavior:contain}
+dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
+body:has(dialog:modal){overflow:hidden}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog, dialog::backdrop {
+    opacity: 0;
+    transition: opacity 160ms, display 160ms, overlay 160ms;
+    transition-behavior: allow-discrete;
+  }
+  dialog[open], dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    dialog[open], dialog[open]::backdrop { opacity: 0; }
+  }
+}

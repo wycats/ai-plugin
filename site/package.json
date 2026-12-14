@@ -13,7 +13,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "typecheck:compiler": "tsc --noEmit -p tsconfig.compiler.json",
     "check:links": "node compiler/check.ts",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --project compiler",
+    "test:parity": "vitest run --project parity",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

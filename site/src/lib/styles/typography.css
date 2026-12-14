@@ -1,0 +1,171 @@
+@font-face{font-family:Newsreader;src:url('/assets/fonts/newsreader-roman.ttf');font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:Newsreader;src:url('/assets/fonts/newsreader-italic.ttf');font-weight:200 800;font-style:italic;font-display:swap}
+@font-face{font-family:Manuscript;src:url('/assets/fonts/fellowhand-reading-2026-11-02-t-release.woff2');font-weight:400;font-display:swap;unicode-range:U+42,U+4F,U+53,U+57}
+@font-face{font-family:Manuscript;src:url('/assets/fonts/fellowhand-reading-2026-11-07-integrated.woff2');font-weight:400;font-display:swap;unicode-range:U+20,U+61-7A}
+main{max-width:800px;margin:0 auto;padding:calc(var(--tools-height,66px) + 34px) 44px 70px}
+.story-reading main{max-width:1180px}
+.story-reading article>:is(p,h1,h2,h3,blockquote,ul,ol){max-width:680px}
+[data-note-layout="inline"] main{max-width:800px}
+[data-note-layout="inline"] article>:is(p,h1,h2,h3,blockquote,ul,ol){max-width:none}
+h1,h2,h3{font-family:Manuscript,Newsreader,serif;font-weight:400;letter-spacing:0;text-transform:lowercase}
+h1{font-size:52px;line-height:1.3;margin:0 0 30px}
+.story-reading h1{text-transform:none;font-size:64px;line-height:1.25;margin-bottom:36px}
+h2{font-size:38px;line-height:1.35;margin:64px 0 26px;color:var(--green)}
+h3{font-size:29px;line-height:1.35;margin:32px 0 18px}
+@scope (.prose) {
+  h2[data-section-number]::before{content:attr(data-section-number);display:inline-block;min-width:1.6em;font:400 .6em/1.3 Manuscript,serif;color:var(--red)}
+}
+article :is(h1,h2,h3,h4,p)[id],.annotated{scroll-margin-top:calc(var(--tools-height,66px) + 24px)}
+p{margin:0 0 26px}strong{font-weight:600}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:4px;overflow-wrap:anywhere}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--link);outline-offset:4px}
+@scope (.prose) to (aside) {
+  blockquote{margin:26px 0;padding-left:22px;border-left:2px solid var(--green)}
+  li{margin:8px 0}ul,ol{padding-left:28px}
+  code{font:.8em/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+  pre{padding:18px;background:var(--wash);overflow:auto;font-size:16px}
+  hr{border:0;border-top:1px solid var(--rule);margin:30px 0}
+  table{border-collapse:collapse;font-size:19px;max-width:100%;display:block;overflow:auto}
+  th,td{padding:8px;border-bottom:1px solid var(--rule);text-align:left}
+}
+figure{margin:28px 0 32px}
+.manuscript-cycle{max-width:940px;margin:40px 0 54px;scroll-margin-top:calc(var(--tools-height,66px) + 24px)}
+.illustration-link{display:block;cursor:zoom-in}
+.manuscript-cycle img{display:block;width:100%;height:auto}
+.manuscript-cycle figcaption{font:400 16px/1.4 Newsreader,serif;text-align:right;margin-top:12px}
+.cycle-reprise{max-width:760px}
+/* The drawing accompanies the intuition at the opening and the reflection
+   at the close. Its complete cycle stays legible when the columns stack. */
+.cycle-spread{display:grid;gap:26px;margin:32px 0 48px;align-items:center}
+.cycle-copy{min-width:0;max-width:680px}
+.cycle-copy>:last-child,.cycle-return>p{margin-bottom:0}
+.cycle-spread .manuscript-cycle{width:100%;max-width:700px;margin:0}
+.cycle-spread img{mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
+[data-theme="dark"] .cycle-spread img{mix-blend-mode:screen}
+.cycle-return>p{max-width:680px}
+/* The edition speaking for itself (compiler/edition.ts): small type under a small-caps
+   label. It keeps to the margin where there is one and stands behind a thin
+   rule otherwise, as a reading's related questions do. The canonical text has
+   the reading column to itself. */
+.edition-note{max-width:680px;margin:0 0 8px;padding-left:18px;border-left:1px solid var(--pen);font:400 16px/1.5 Newsreader,serif}
+.edition-note p{margin:0 0 9px}
+.edition-note .edition-label{margin:0 0 4px;font-size:15px;letter-spacing:.06em;font-variant-caps:all-small-caps;color:var(--muted)}
+.edition-note .edition-doors{display:flex;flex-wrap:wrap;align-items:center;gap:2px 22px;margin:12px 0 0}
+.contents-door{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:2px 0;border:0;background:none;font:400 16px/1.3 Newsreader,serif;color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.contents-door:hover{background:none;text-decoration-thickness:2px}
+.contents-door .folded-tab{width:9px;height:12px}
+@media(min-width:1100px){
+ .cycle-opening{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:auto 1fr;gap:34px 38px}
+ .cycle-opening>.cycle-copy{grid-column:1;grid-row:1/span 2}
+ .cycle-opening>.edition-note{grid-column:2;grid-row:1;align-self:start;max-width:400px;margin:.3em 0 0 14px;padding:0;border:0}
+ .cycle-opening>.manuscript-cycle{grid-column:2;grid-row:2;align-self:start}
+ .cycle-return{grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);gap:44px}
+ [data-note-layout="inline"] .cycle-spread{grid-template-columns:1fr;grid-template-rows:none}
+ [data-note-layout="inline"] .cycle-opening>:is(.cycle-copy,.edition-note,.manuscript-cycle){grid-column:auto;grid-row:auto}
+ [data-note-layout="inline"] .cycle-opening>.edition-note{max-width:680px;margin:0 0 8px;padding-left:18px;border-left:1px solid var(--pen)}
+}
+footer{font:400 16px/1.5 Newsreader,serif;max-width:680px;margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);color:var(--muted)}
+footer p{margin-bottom:10px}
+.foot-doors{display:flex;flex-wrap:wrap;align-items:center;gap:2px 24px}
+.edge-addressed{display:block}
+/* A reference page: the argument occupies the column; orientation keeps to
+   its edges; relationships annotate the material they illuminate.
+   - The edges (head and foot) hold the way back into the book, in one voice:
+     the book's name, or the actual return once the address names a passage.
+   - The arrival is the reading's Fellowhand title and opening paragraph, with
+     its kind as a quiet small-caps label on the title line.
+   - The questions it belongs to annotate that opening, in the margin when
+     there is room and after it otherwise, in the words Contents gives them.
+   Type roles: Fellowhand names titles and questions; Newsreader carries
+   explanation and navigation; small caps label the apparatus; italics quote
+   the story; red numerals name chapters, as in Contents. */
+.reading-edge{margin:0;font:400 17px/1.5 Newsreader,serif;color:var(--muted)}
+.reading-edge-head{margin:0 0 40px}
+.reading-edge a,.contents-origin a{text-decoration:none;color:var(--muted)}
+.edge-label{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+[data-return-to-reading]:hover .edge-label{text-decoration-thickness:2px}
+.cue-chapter{font:400 1.2em/1 Manuscript,serif;color:var(--red);margin:0 .3em 0 .25em}
+.cue-excerpt{font-style:italic}
+.reading-arrival{margin:0 0 30px}
+.arrival-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 18px;margin:0 0 22px}
+.arrival-title h1{margin:0}
+.reading-kind{margin:0;font:400 15px/1.2 Newsreader,serif;letter-spacing:.06em;font-variant-caps:all-small-caps;color:var(--muted)}
+.arrival-intro{position:relative}
+.arrival-intro>p{margin-bottom:0}
+.reading-beside{margin:26px 0 0;padding-left:18px;border-left:1px solid var(--pen);font:400 16px/1.5 Newsreader,serif}
+.beside-group+.beside-group{margin-top:22px}
+.beside-label{margin:0 0 4px;font-size:15px;letter-spacing:.06em;font-variant-caps:all-small-caps;color:var(--muted)}
+.beside-question+.beside-question{margin-top:18px}
+.beside-text{margin:0;font:400 22px/1.3 Manuscript,serif;text-transform:lowercase;color:var(--green)}
+.beside-role{margin:6px 0 0;color:var(--ink)}
+.beside-open{display:inline-flex;align-items:center;gap:7px;margin:8px 0 0;min-height:32px;padding:2px 0;border:0;background:none;font:400 15px/1.3 Newsreader,serif;color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.beside-open:hover{background:none;text-decoration-thickness:2px}
+.beside-open .folded-tab{width:9px;height:12px}
+@media(min-width:1320px){
+ .reading-beside{position:absolute;top:.35em;left:calc(100% + 48px);width:228px;margin:0;padding:0;border:0}
+}
+footer .reading-edge{margin:0 0 6px}
+/* A resumed passage carries the reading mark in its margin. It is also the
+   focus indicator until the reader moves on. */
+[data-arrival]{outline:none!important}
+:is([data-arrival]:not(.annotated),.annotated[data-arrival] .passage){position:relative}
+:is([data-arrival]:not(.annotated),.annotated[data-arrival] .passage)::before{content:'';position:absolute;left:-34px;top:.2em;width:18px;height:38px;background:url('/assets/reading-mark.svg') center/contain no-repeat}
+:is([data-arrival]:not(.annotated),.annotated[data-arrival] .passage)::after{content:'';position:absolute;left:-12px;top:.3em;bottom:.3em;width:2px;background:var(--pen);border-radius:1px}
+[data-theme="dark"] :is([data-arrival]:not(.annotated),.annotated[data-arrival] .passage)::before{filter:brightness(1.65) saturate(.7)}
+.plain-index h2{font-size:30px;margin-top:20px}.plain-index h4{font:400 24px/1.3 Manuscript,serif;margin:20px 0 6px}
+.plain-index ul{list-style:none;padding:0}.plain-index li{margin:0 0 14px}.plain-index p{margin:0}
+.plain-index .index-entry{display:flex;align-items:baseline;justify-content:space-between;gap:4px 14px}.plain-index .index-locators a{margin-left:6px;font-family:Manuscript,serif;color:var(--red);text-decoration:none}.plain-index :is(.index-gloss,.index-see){padding-left:1.1em}
+.skip-link{position:fixed;top:-100px;left:20px;z-index:10;background:var(--paper);padding:10px}
+.skip-link:focus{top:18px}
+button,summary{-webkit-tap-highlight-color:transparent;cursor:pointer}
+button{font:500 16px/1.3 Newsreader,serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule)}
+button:hover{background:var(--wash)}
+.paper-choice{position:fixed;top:11px;right:30px;z-index:4;min-height:44px;padding:7px 14px;border:1px solid var(--tab-edge);border-radius:9px 2px 2px 2px;background:var(--paper);color:var(--muted);box-shadow:-2px 2px 0 #0001}
+.reading-tools{position:fixed;inset:0 0 auto;z-index:4;display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:10px 16px;padding:11px 24px;pointer-events:none}
+.reading-tools::before{content:'';position:absolute;inset:0 0 -18px;z-index:-1;background:linear-gradient(var(--paper) 70%,transparent);pointer-events:none}
+.reading-tools>button{position:static;pointer-events:auto;max-width:100%}
+.reading-tools>.contents-toggle{order:1}.reading-tools>.paper-choice{order:2;margin-left:auto}
+.reading-tools>dialog{pointer-events:auto}
+.folio-action{display:inline-flex;align-items:center;gap:12px;min-height:46px;padding:9px 13px;border:1px solid var(--folio-edge);border-left:3px solid var(--pen);border-radius:2px 9px 2px 2px;background:var(--folio-fill);color:var(--folio-ink);font:600 15px/1.25 Newsreader,serif;box-shadow:2px 2px 0 #0001;text-align:left}
+.folio-action:hover{filter:brightness(1.08);background:var(--folio-fill)}
+.folio-icon{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.15;stroke-linejoin:round;flex:none}
+.folded-tab{width:16px;height:22px;flex:none;overflow:visible;color:var(--green)}
+.tab-base,.tab-light,.tab-shade{fill:currentColor}.tab-light{filter:brightness(1.2)}.tab-shade{filter:brightness(.75)}
+details[open]>summary .folded-tab,[aria-expanded="true"]>.folded-tab{transform:rotate(90deg)}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+.edge-close{position:absolute;right:0;top:0;display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;border:1px solid var(--tab-edge);border-top:0;border-right:0;border-radius:0 0 0 12px;background:var(--tab-fill);color:var(--tab-ink);font:600 15px/1.2 Newsreader,serif;box-shadow:-2px 3px 0 #0002}
+.close-sign{font-size:26px;line-height:1;color:var(--red);font-weight:400}
+@media(max-width:600px){
+ body{font-size:21px;line-height:1.55}main{padding:calc(var(--tools-height,66px) + 26px) 24px 50px}
+ .reading-tools{padding-inline:18px}
+ h1{font-size:42px}.story-reading h1{font-size:46px;margin-bottom:28px}
+ h2{font-size:32px;margin-top:48px}h3{font-size:27px}
+ :is([data-arrival]:not(.annotated),.annotated[data-arrival] .passage)::before{display:none}
+ :is([data-arrival]:not(.annotated),.annotated[data-arrival] .passage)::after{left:-10px}
+ .manuscript-cycle{margin:30px -10px 38px}.paper-choice{right:18px;font-size:14px;padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+
+.editorial-reading table{display:table;table-layout:fixed;width:100%}
+.editorial-reading th,.editorial-reading td{vertical-align:top;padding:12px}
+/* A credited quotation on an edition page keeps its credit attached. */
+.editorial-reading blockquote p{margin:0}
+.editorial-reading blockquote cite{display:inline-block;max-inline-size:100%;font-style:normal;font-size:17px;color:var(--muted)}
+.editorial-reading blockquote cite a{color:var(--muted)}
+
+/* Rubrics and annotations stay with their passages when the
+   available reading measure calls for a single column. */
+.prose-comparison{container-type:inline-size;margin:34px 0 40px;padding:22px 0 18px;border-block:1px solid var(--rule)}
+.comparison-examples{display:grid;gap:24px}
+.comparison-rubric{margin:0 0 10px;color:var(--red);font-size:18px;line-height:1.35;font-variant-caps:small-caps;letter-spacing:.035em}
+.comparison-example blockquote{margin:0;padding:0;border:0;font-size:24px;line-height:1.5}
+.comparison-example blockquote p{margin:0}
+.comparison-example+.comparison-example{border-top:1px solid var(--rule);padding-top:20px}
+.comparison-mark{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:.18em}
+.comparison-note{margin:18px 0 0;color:var(--red);font-size:18px;line-height:1.45}
+@container(min-width:620px){
+ .comparison-examples{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+ .comparison-example+.comparison-example{border-top:0;border-left:1px solid var(--rule);padding:0 0 0 32px}
+}
