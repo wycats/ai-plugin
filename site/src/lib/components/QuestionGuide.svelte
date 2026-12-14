@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { artwork } from '../paper.svelte.ts';
+  import { observeGuide } from '../attachments/guides.ts';
   import type { GuideReading, QuestionEntrance, Segment } from '../../../compiler/types.ts';
   import FoldedTab from './FoldedTab.svelte';
   import ReadingArrow from './ReadingArrow.svelte';
@@ -24,7 +26,7 @@
 {/snippet}
 
 {#snippet account()}
-  <div class="guide-account" data-guide-account>
+  <div class="guide-account" data-guide-account {@attach observeGuide}>
     {#each guide.units as { note, quote, paragraphs }, i}
       {@const id = prefix + '-note-' + (i + 1)}
       <div class="guide-unit" data-reading={note.publicUrl}>
@@ -51,10 +53,10 @@
   {#if question.plate}
     <div class="guide-illustrated">
       <figure class="question-plate">
-        <a class="illustration-link" href="{map}-light.png" data-art-link={map} aria-label="Open the full relationship drawing">
+        <a class="illustration-link" href={artwork(map)} data-art-link={map} aria-label="Open the full relationship drawing">
           <MapFocus prefix="guide-relationship" />
         </a>
-        <figcaption>A checked result opens another question. The sketch can begin again wherever we find something to reconsider. <a href="{map}-light.png" data-art-link={map}>See the full relationship drawing</a>.</figcaption>
+        <figcaption>A checked result opens another question. The sketch can begin again wherever we find something to reconsider. <a href={artwork(map)} data-art-link={map}>See the full relationship drawing</a>.</figcaption>
       </figure>
       {@render account()}
     </div>
