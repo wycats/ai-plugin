@@ -58,9 +58,9 @@
 .question[open] .question-situation{display:none}
 .contents-questions>.part-introduction{margin-bottom:22px}
 .question[open]>summary .question-text{color:var(--green)}
-/* A question's guide (guide.mjs). The account runs in the main column; each
+/* A question's guide (compiler/guide.ts). The account runs in the main column; each
    reading's note sits in the margin beside the phrase that leads to it, joined
-   by a restrained stroke (guide.js). Narrower, each note follows its passage,
+   by a restrained stroke (attachments/guides.ts). Narrower, each note follows its passage,
    marked by a single thin rule. Fellowhand stays with the question heading;
    Newsreader carries the guide's prose and every reading title. An excerpt
    from the essay is quoted and credited in its own paragraph, with no rule,
