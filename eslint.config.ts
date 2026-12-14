@@ -13,6 +13,6 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ["dist/", "node_modules/", ".runtime/"],
+    ignores: ["dist/", "node_modules/", ".runtime/", "site/"],
   },
 );
