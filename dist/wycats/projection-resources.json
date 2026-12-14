@@ -135,6 +135,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./skills/workflows/gh-attach-media/SKILL.md",
+      "generatedSource": "./skills/gh-attach-media/SKILL.md",
+      "identity": "skill:gh-attach-media",
+      "exposure": "public"
+    },
+    {
       "canonicalSource": "./skills/workflows/gh-resolve-review-threads/SKILL.md",
       "generatedSource": "./skills/gh-resolve-review-threads/SKILL.md",
       "identity": "skill:gh-resolve-review-threads",
@@ -192,6 +198,12 @@
       "canonicalSource": "./skills/workflows/thread-coordinator/SKILL.md",
       "generatedSource": "./skills/thread-coordinator/SKILL.md",
       "identity": "skill:thread-coordinator",
+      "exposure": "public"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "identity": "skill:triage-loose-ends",
       "exposure": "public"
     },
     {

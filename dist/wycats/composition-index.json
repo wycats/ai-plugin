@@ -888,7 +888,17 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 129,
+      "canonicalLine": 108,
+      "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/gh-attach-media/SKILL.md",
+      "canonicalTarget": "./skills/workflows/gh-attach-media/SKILL.md",
+      "canonicalTargetIdentity": "skill:gh-attach-media"
+    },
+    {
+      "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
+      "canonicalSourceIdentity": "skill:gh-write-pr-description",
+      "canonicalLine": 130,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -899,7 +909,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 153,
+      "canonicalLine": 154,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -910,7 +920,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 156,
+      "canonicalLine": 157,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -921,7 +931,7 @@
     {
       "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
       "canonicalSourceIdentity": "skill:gh-write-pr-description",
-      "canonicalLine": 166,
+      "canonicalLine": 167,
       "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./com.github.copilot/agents/editorial-reader.agent.md",
@@ -1462,6 +1472,79 @@
       "generatedTarget": "./skills/collaborative-grounding/SKILL.md",
       "canonicalTarget": "./skills/stances/collaborative-grounding/SKILL.md",
       "canonicalTargetIdentity": "skill:collaborative-grounding"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalSourceIdentity": "skill:triage-loose-ends",
+      "canonicalLine": 24,
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/diagnostic-questioning/SKILL.md",
+      "canonicalTarget": "./skills/stances/diagnostic-questioning/SKILL.md",
+      "canonicalTargetIdentity": "skill:diagnostic-questioning"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalSourceIdentity": "skill:triage-loose-ends",
+      "canonicalLine": 45,
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/observational-grounding/SKILL.md",
+      "canonicalTarget": "./skills/stances/observational-grounding/SKILL.md",
+      "canonicalTargetIdentity": "skill:observational-grounding"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalSourceIdentity": "skill:triage-loose-ends",
+      "canonicalLine": 50,
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/gap-reading/SKILL.md",
+      "canonicalTarget": "./skills/stances/gap-reading/SKILL.md",
+      "canonicalTargetIdentity": "skill:gap-reading"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalSourceIdentity": "skill:triage-loose-ends",
+      "canonicalLine": 90,
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/interpretive-synthesis/SKILL.md",
+      "canonicalTarget": "./skills/stances/interpretive-synthesis/SKILL.md",
+      "canonicalTargetIdentity": "skill:interpretive-synthesis"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalSourceIdentity": "skill:triage-loose-ends",
+      "canonicalLine": 97,
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/vision-steering/SKILL.md",
+      "canonicalTarget": "./skills/stances/vision-steering/SKILL.md",
+      "canonicalTargetIdentity": "skill:vision-steering"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalSourceIdentity": "skill:triage-loose-ends",
+      "canonicalLine": 98,
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/steer-by-vision/SKILL.md",
+      "canonicalTarget": "./skills/workflows/steer-by-vision/SKILL.md",
+      "canonicalTargetIdentity": "skill:steer-by-vision"
+    },
+    {
+      "canonicalSource": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalSourceIdentity": "skill:triage-loose-ends",
+      "canonicalLine": 119,
+      "generatedSource": "./skills/triage-loose-ends/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/relational-continuity/SKILL.md",
+      "canonicalTarget": "./skills/stances/relational-continuity/SKILL.md",
+      "canonicalTargetIdentity": "skill:relational-continuity"
     },
     {
       "canonicalSource": "./skills/workflows/walkthrough/SKILL.md",
