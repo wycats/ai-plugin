@@ -1,22 +1,23 @@
 <script lang="ts">
-  import type { MarginalNoteData } from '../../../compiler/types.ts';
+  import type { PublicNote } from '../server/edition.ts';
   import FoldedTab from './FoldedTab.svelte';
   import FolioIcon from './FolioIcon.svelte';
   import { page } from '$app/state';
-  import { paper, artwork } from '../paper.svelte.ts';
+  import { paper } from '../paper.svelte.ts';
   import { layout } from '../layout.svelte.ts';
   import { marginalia } from '../attachments/marginalia.ts';
 
   let { note, openMap }: {
-    note: MarginalNoteData;
+    note: PublicNote;
     openMap: (button: HTMLElement, beforeReturn: () => void) => void;
   } = $props();
   let { id, initial } = $derived(note);
   let { margin, compact } = $derived(initial);
   let inlineOpen = $state(true);
   let inMargin = $derived(layout.noteLayout === 'margin');
+  let noteRequested = $derived(paper.mounted && page.url.searchParams.get('note') === id);
   $effect(() => {
-    inlineOpen = page.url.searchParams.get('note') === id;
+    inlineOpen = noteRequested;
   });
   function keepOpen() {
     inlineOpen = true;
@@ -36,8 +37,9 @@
   </button>
   <aside id="{id}-note" class="marginal-note" hidden={paper.mounted && !inMargin && !inlineOpen} aria-labelledby="{id}-title">
     <h2 id="{id}-title" class="note-title">
-      <a href={note.stanceHref}><img src={artwork('/assets/illustrations/initial-i')}
-        data-art="/assets/illustrations/initial-i" alt="I" class="initial" width={initial.width} height={initial.height}><span>nterpretive<br> Synthesis</span></a>
+      <a href={note.stanceHref}><span class="visually-hidden">{note.title}</span><img src="/assets/illustrations/initial-i-light.png"
+        data-art="/assets/illustrations/initial-i" alt="" loading="lazy" class="initial art-light" width={initial.width} height={initial.height}><img
+        src="/assets/illustrations/initial-i-dark.png" alt="" loading="lazy" class="initial art-dark" width={initial.width} height={initial.height}><span aria-hidden="true">nterpretive<br> Synthesis</span></a>
     </h2>
     <p>{note.explanation}</p>
     <button class="folio-action open-map" aria-haspopup="dialog" aria-controls="encounter" hidden={!paper.mounted}

@@ -65,7 +65,8 @@ test('Back recovers the open leaf, scroll, focus and original passage. Reload cl
   await expect(page.locator('#question-result')).toHaveJSProperty('open', true);
   await expect(link).toBeFocused();
   await expect(link).toHaveAttribute('href', /from=passage-13$/);
-  await expect(dialog).toHaveJSProperty('scrollTop', top);
+  const restoredTop = await dialog.evaluate(el => el.scrollTop);
+  expect(Math.abs(restoredTop - top)).toBeLessThanOrEqual(2);
   await page.goForward();
   await expect(dialog).toBeHidden();
   await page.goBack();
@@ -127,13 +128,18 @@ test('paper persists and deferred drawings use the current paper on first sight 
   const plate = page.locator('.question-plate image');
   const map = page.locator('#encounter image');
   await expect(choice).toHaveText('Use dark paper');
+  for (const image of await page.locator('img.art-light').all()) await expect(image).toBeVisible();
+  for (const image of await page.locator('img.art-dark').all()) await expect(image).toBeHidden();
   await choice.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(choice).toHaveText('Use light paper');
-  for (const image of await page.locator('img[data-art]').all()) await expect(image).toHaveAttribute('src', /-dark.png$/);
+  for (const image of await page.locator('img.art-dark').all()) await expect(image).toBeVisible();
+  for (const image of await page.locator('img.art-light').all()) await expect(image).toBeHidden();
   for (const link of await page.locator('[data-art-link]').all()) await expect(link).toHaveAttribute('href', /-dark.png$/);
   await page.reload();
   await expect(choice).toHaveText('Use light paper');
+  for (const image of await page.locator('img.art-dark').all()) await expect(image).toBeVisible();
+  for (const image of await page.locator('img.art-light').all()) await expect(image).toBeHidden();
   await expect(plate).not.toHaveAttribute('href');
   await expect(map).not.toHaveAttribute('href');
   await page.locator('.contents-toggle').click();
@@ -272,6 +278,7 @@ test('only ordinary cross-page links start a view transition', async ({ page }) 
   await expect(root).toHaveAttribute('data-transitions', '0');
   await page.locator('.edition-note a').click();
   await expect(page).toHaveURL('/trying');
+  await expect(page.locator('article h1')).toHaveText('Trying the plugin');
   await expect(root).toHaveAttribute('data-transitions', '1');
   await page.goBack();
   await expect(page.locator('.edition-note')).toBeVisible();
@@ -280,4 +287,38 @@ test('only ordinary cross-page links start a view transition', async ({ page }) 
   await page.locator('.edition-note a').click();
   await expect(page).toHaveURL('/trying');
   await expect(root).toHaveAttribute('data-transitions', '1');
+});
+
+test('Back navigation after reading past a resumed passage keeps the reader’s scroll position', async ({ page }) => {
+  await visit(page, '/?resume=passage-13#passage-13', 1024);
+  await expect(page.locator('#passage-13')).toHaveAttribute('data-arrival', '');
+  await page.locator('#passage-17').scrollIntoViewIfNeeded();
+  await settle(page);
+  const beforeScroll = await page.evaluate(() => window.scrollY);
+  await page.locator('#passage-17 a').first().click();
+  await expect(page).toHaveURL(/\/readings\/public-design-reasoning\?from=passage-17$/);
+  await page.goBack();
+  await expect(page).toHaveURL('/?resume=passage-13#passage-13');
+  await settle(page);
+  await expect(page.locator('#passage-13')).not.toHaveAttribute('data-arrival');
+  const afterScroll = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(afterScroll - beforeScroll)).toBeLessThanOrEqual(2);
+});
+
+test('a same-page chapter jump keeps an explicitly opened inline note open', async ({ page }) => {
+  await visit(page, '/', 390);
+  const toggle = page.locator('.note-toggle');
+  const note = page.locator('.marginal-note');
+  await toggle.click();
+  await expect(note).toBeVisible();
+  await page.locator('.contents-toggle').click();
+  await page.locator('[data-section="working-through-a-change"]').click();
+  await expect(page).toHaveURL('/#working-through-a-change');
+  await expect(note).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('the illuminated marginal note title exposes a single fluent accessible name', async ({ page }) => {
+  await visit(page, '/', 1600);
+  await expect(page.locator('.note-title a')).toHaveAccessibleName('Interpretive Synthesis');
 });

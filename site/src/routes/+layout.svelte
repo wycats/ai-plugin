@@ -19,8 +19,12 @@
     if (data.current.role !== 'story') measureLayout(null);
   });
 
-  afterNavigate(async ({ to }) => {
-    if (to?.url.pathname !== '/') return;
+  afterNavigate(async ({ type, to }) => {
+    if (to?.url.pathname !== '/' || type === 'popstate') return;
+    if (type === 'enter') {
+      const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      if (entry?.type === 'back_forward') return;
+    }
     const params = to.url.searchParams;
     const note = params.get('note') === data.returnAnchor;
     const id = params.get('resume') ?? (note ? data.returnAnchor : null);
@@ -42,7 +46,7 @@
     return new Promise<void>(resolve => {
       document.startViewTransition(async () => {
         resolve();
-        await complete;
+        await complete.catch(() => {});
       });
     });
   });

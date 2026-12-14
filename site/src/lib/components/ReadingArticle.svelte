@@ -1,7 +1,7 @@
 <script lang="ts">
   import { carryLinks } from '../attachments/carry.ts';
   import { getProvenance } from '../provenance.svelte.ts';
-  import type { CompiledPage } from '../../../compiler/types.ts';
+  import type { PublicPage } from '../server/edition.ts';
   import Artwork from './Artwork.svelte';
   import EditionNote from './EditionNote.svelte';
   import MarginalNote from './MarginalNote.svelte';
@@ -10,7 +10,7 @@
 
   const provenance = getProvenance();
 
-  let { reading }: { reading: CompiledPage } = $props();
+  let { reading }: { reading: PublicPage } = $props();
   let map = $state<RelationshipDialog>();
   let meta = $derived(reading.pageMeta);
   let annotation = $derived(reading.role === 'story' && reading.blocks.find(block => block.type === 'annotation'));

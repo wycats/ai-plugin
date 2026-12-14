@@ -1,13 +1,15 @@
-import { cpSync } from 'node:fs';
-import { basename } from 'node:path';
+import { cpSync, rmSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 // Kit uses files.assets as Vite's publicDir. Keep the /assets prefix and
-// let the prerender crawler see exactly the files the publisher serves.
-const assets = '.svelte-kit/edition-static';
-cpSync('assets', assets + '/assets', {
+// rebuild the staging mirror fresh so deleted or renamed assets never linger.
+const root = import.meta.dirname;
+const assets = resolve(root, '.svelte-kit/edition-static');
+rmSync(assets, { recursive: true, force: true });
+cpSync(resolve(root, 'assets'), resolve(assets, 'assets'), {
   recursive: true,
   filter: file => basename(file) !== 'README.md',
 });

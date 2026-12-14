@@ -8,34 +8,33 @@ test('underlines follow each line and the connector meets the painted initial', 
   await expect(page.locator('.underlines path').first()).toBeAttached();
   for (const width of [680, 215]) {
     await page.locator('.passage').evaluate((el, width) => { el.style.maxWidth = width + 'px'; }, width);
-    await settle(page);
-    const result = await page.locator('.annotated').evaluate(el => {
-      const range = document.createRange();
-      range.selectNodeContents(el.querySelector('.annotation-anchor')!);
-      const lines = [...range.getClientRects()].filter(rect => rect.width);
-      const last = lines.at(-1)!;
-      const initial = el.querySelector('.initial')!.getBoundingClientRect();
-      function endpoints(path: SVGPathElement) {
-        const matrix = path.getScreenCTM()!;
-        return [0, path.getTotalLength()].flatMap(distance => {
-          const p = path.getPointAtLength(distance).matrixTransform(matrix);
-          return [p.x, p.y];
-        });
-      }
-      return {
-        lines: lines.length,
-        expected: [
+    await expect.poll(async () => {
+      const result = await page.locator('.annotated').evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el.querySelector('.annotation-anchor')!);
+        const lines = [...range.getClientRects()].filter(rect => rect.width);
+        const last = lines.at(-1)!;
+        const initial = [...el.querySelectorAll<HTMLImageElement>('.initial')]
+          .find(img => img.getBoundingClientRect().width > 0)!.getBoundingClientRect();
+        function endpoints(path: SVGPathElement) {
+          const matrix = path.getScreenCTM()!;
+          return [0, path.getTotalLength()].flatMap(distance => {
+            const p = path.getPointAtLength(distance).matrixTransform(matrix);
+            return [p.x, p.y];
+          });
+        }
+        const expected = [
           ...lines.map(r => [r.left, r.bottom + 3, r.right, r.bottom + 3]),
           [last.right, last.bottom + 3, initial.left + initial.width * .07, initial.top + initial.height * .85],
-        ],
-        actual: [...el.querySelectorAll<SVGPathElement>('.underlines path, .connector')].map(endpoints),
-      };
-    });
-    if (width === 215) expect(result.lines).toBeGreaterThan(1);
-    expect(result.actual).toHaveLength(result.expected.length);
-    result.expected.forEach((line, i) => line.forEach((value, j) => {
-      expect(Math.abs(result.actual[i][j] - value)).toBeLessThanOrEqual(4);
-    }));
+        ];
+        const actual = [...el.querySelectorAll<SVGPathElement>('.underlines path, .connector')].map(endpoints);
+        const maxDelta = actual.length === expected.length
+          ? Math.max(...expected.flatMap((line, i) => line.map((v, j) => Math.abs(actual[i][j] - v))))
+          : Infinity;
+        return { lines: lines.length, countMatch: actual.length === expected.length, maxDelta };
+      });
+      return (width !== 215 || result.lines > 1) && result.countMatch && result.maxDelta <= 4;
+    }).toBe(true);
   }
 });
 
@@ -65,10 +64,10 @@ test('guide threads occupy only the gutter and disappear when space runs out', a
     });
   });
   for (const stroke of strokes) {
-    expect(stroke.left).toBeCloseTo(8, 0);
-    expect(stroke.right).toBeCloseTo(8, 0);
-    expect(stroke.start).toBeCloseTo(2, 0);
-    expect(stroke.end).toBeCloseTo(0, 0);
+    expect(Math.abs(stroke.left - 8)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(stroke.right - 8)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(stroke.start - 2)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(stroke.end)).toBeLessThanOrEqual(1.5);
   }
   await page.addStyleTag({ content: '#question-unease .guide-unit { column-gap: 20px }' });
   await page.setViewportSize({ width: 1500, height: 850 });

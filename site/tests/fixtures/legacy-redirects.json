@@ -1,0 +1,29 @@
+{
+  "returnAnchor": "result-understanding",
+  "redirects": [
+    { "legacyFile": "index.html", "publicUrl": "/" },
+    { "legacyFile": "reference-1.html", "publicUrl": "/readings/collaborative-grounding" },
+    { "legacyFile": "reference-2.html", "publicUrl": "/readings/interpretive-synthesis" },
+    { "legacyFile": "reference-3.html", "publicUrl": "/readings/vision-steering" },
+    { "legacyFile": "reference-4.html", "publicUrl": "/readings/joint-reading" },
+    { "legacyFile": "reference-5.html", "publicUrl": "/readings/collaborative-rereading" },
+    { "legacyFile": "reference-6.html", "publicUrl": "/readings/socratic-elicitation" },
+    { "legacyFile": "reference-7.html", "publicUrl": "/readings/diagnostic-questioning" },
+    { "legacyFile": "reference-8.html", "publicUrl": "/readings/recon" },
+    { "legacyFile": "reference-9.html", "publicUrl": "/readings/hypothesis-forming" },
+    { "legacyFile": "reference-10.html", "publicUrl": "/readings/observational-grounding" },
+    { "legacyFile": "reference-11.html", "publicUrl": "/readings/per-cycle" },
+    { "legacyFile": "reference-12.html", "publicUrl": "/readings/implementation-quality" },
+    { "legacyFile": "reference-13.html", "publicUrl": "/readings/reader-orientation" },
+    { "legacyFile": "reference-14.html", "publicUrl": "/readings/hypothesis-evaluating" },
+    { "legacyFile": "reference-15.html", "publicUrl": "/readings/code-review" },
+    { "legacyFile": "reference-16.html", "publicUrl": "/readings/architectural-distillation" },
+    { "legacyFile": "reference-17.html", "publicUrl": "/readings/gap-reading" },
+    { "legacyFile": "reference-18.html", "publicUrl": "/readings/public-design-reasoning" },
+    { "legacyFile": "reference-19.html", "publicUrl": "/readings/relational-continuity" },
+    { "legacyFile": "reference-20.html", "publicUrl": "/readings/steer-by-vision" },
+    { "legacyFile": "reference-21.html", "publicUrl": "/readings/authorial-continuity" },
+    { "legacyFile": "style.html", "publicUrl": "/style" },
+    { "legacyFile": "trying.html", "publicUrl": "/trying" }
+  ]
+}

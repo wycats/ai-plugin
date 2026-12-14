@@ -7,7 +7,7 @@
       (() => {
         let paper;
         try { paper = localStorage.getItem('reading-paper'); } catch {}
-        document.documentElement.dataset.theme = paper ||
+        document.documentElement.dataset.theme = paper === 'light' || paper === 'dark' ? paper :
           (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
     </script>

@@ -1,4 +1,4 @@
-export function observeGeometry(elements: Element[], draw: () => void, image?: HTMLImageElement) {
+export function observeGeometry(elements: Element[], draw: () => void, images: HTMLImageElement[] = []) {
   let frame: number;
   let active = true;
   function schedule() {
@@ -11,7 +11,7 @@ export function observeGeometry(elements: Element[], draw: () => void, image?: H
   window.addEventListener('resize', schedule);
   void document.fonts.ready.then(schedule);
   document.fonts.addEventListener('loadingdone', schedule);
-  image?.addEventListener('load', schedule);
+  for (const image of images) image.addEventListener('load', schedule);
   schedule();
   return () => {
     active = false;
@@ -19,6 +19,6 @@ export function observeGeometry(elements: Element[], draw: () => void, image?: H
     observer.disconnect();
     window.removeEventListener('resize', schedule);
     document.fonts.removeEventListener('loadingdone', schedule);
-    image?.removeEventListener('load', schedule);
+    for (const image of images) image.removeEventListener('load', schedule);
   };
 }
