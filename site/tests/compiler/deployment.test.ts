@@ -47,7 +47,8 @@ test('publishing replaces owned output and leaves neighboring work alone', () =>
   const options = { stagingDir, outDir, assetsDir, vercelConfig: config };
   const keep = ['type-study/keep.txt', 'unrelated/index.html', 'personal.js', 'other.css'];
   const remove = ['reference-1.html', 'reading.js', 'contents.css', 'readings/old.html', '_app/old.js', 'assets/old.svg'];
-  const staged = ['index.html', 'trying.html', 'readings/recon.html', '_app/app.js'];
+  const staged = ['index.html', 'trying.html', 'readings/recon.html', '_app/app.js',
+    '__data.json', 'trying/__data.json', 'style/__data.json', 'readings/recon/__data.json'];
   for (const file of [...keep, ...remove]) write(outDir, file);
   for (const file of staged) write(stagingDir, file);
   write(assetsDir, 'README.md');

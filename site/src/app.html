@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+      (() => {
+        let paper;
+        try { paper = localStorage.getItem('reading-paper'); } catch {}
+        document.documentElement.dataset.theme = paper ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
+    </script>
+    %sveltekit.head%
+  </head>
+  <body class="%reading.bodyClass%" data-note-layout="inline" data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

@@ -8,6 +8,7 @@ const site = path.resolve(import.meta.dirname, '..');
 const outputRoot = path.resolve(site, '../out');
 const ownedDirectories = new Set(['assets', 'readings', '_app']);
 const ownedFiles = new Set([
+  '__data.json',
   'vercel.json', 'reading.css', 'contents.css', 'marginalia.css', 'theme.js',
   'artwork.js', 'reading.js', 'contents.js', 'marginalia.js', 'origin.js', 'guide.js',
 ]);
@@ -45,7 +46,14 @@ export function publishSite(options: PublishOptions) {
     .filter(entry => entry.name !== 'vercel.json' && entry.name !== 'type-study');
   const incoming = new Set(['assets', 'vercel.json', ...staged.map(entry => entry.name)]);
   fs.mkdirSync(outDir, { recursive: true });
-  const owned = (entry: fs.Dirent) => entry.isDirectory() ? ownedDirectories.has(entry.name)
+  // Kit places page data alongside the flat HTML, under /trying and /style.
+  // Claim those directories only when they contain just Kit's payload.
+  function pageData(entry: fs.Dirent) {
+    if (entry.name !== 'trying' && entry.name !== 'style') return false;
+    const files = fs.readdirSync(path.join(outDir, entry.name), { withFileTypes: true });
+    return files.length === 1 && files[0].isFile() && files[0].name === '__data.json';
+  }
+  const owned = (entry: fs.Dirent) => entry.isDirectory() ? ownedDirectories.has(entry.name) || pageData(entry)
     : entry.isFile() && (entry.name.endsWith('.html') || ownedFiles.has(entry.name));
   const existing = fs.readdirSync(outDir, { withFileTypes: true });
   for (const entry of existing) {

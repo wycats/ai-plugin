@@ -1,0 +1,2 @@
+@media print{body{font-size:12pt}.paper-choice,.contents-toggle,.contents-door,.reading-tools::before,.skip-link,dialog,footer{display:none!important}main{padding:0}h1{font-size:28pt}h2{font-size:19pt;break-after:avoid}p{orphans:3;widows:3}figure{break-inside:avoid}}
+@media print{.tether,.note-toggle,.open-map{display:none!important}.marginal-note[hidden]{display:block!important}.annotated .marginal-note{position:relative;width:auto;margin:60px 0 32px}.annotated .note-title{padding-left:110px}.annotated .initial{left:0}}
