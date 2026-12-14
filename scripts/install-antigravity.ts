@@ -27,6 +27,25 @@ export function installOptions(args: string[]) {
   return { config, agy, dryRun };
 }
 
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+function isRetryableWindowsInstallError(error: unknown): boolean {
+  const stderrVal =
+    typeof error === "object" && error !== null && "stderr" in error
+      ? (error as { stderr?: unknown }).stderr
+      : undefined;
+  const stderrText =
+    typeof stderrVal === "string"
+      ? stderrVal
+      : Buffer.isBuffer(stderrVal)
+        ? stderrVal.toString("utf8")
+        : "";
+  const msg = error instanceof Error ? `${error.message} ${stderrText}` : String(error);
+  return /EACCES|EPERM|EBUSY|Access is denied|being used by another process/i.test(msg);
+}
+
 /** A rejected package must never reach the install step. */
 export function installValidatedPackage(
   agy: string, output: string, dryRun: boolean,
@@ -35,7 +54,20 @@ export function installValidatedPackage(
   },
 ): void {
   run(agy, ["plugin", "validate", "--strict", output]);
-  if (!dryRun) run(agy, ["plugin", "install", output]);
+  if (dryRun) return;
+  const maxAttempts = process.platform === "win32" ? 4 : 1;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      run(agy, ["plugin", "install", output]);
+      return;
+    } catch (error: unknown) {
+      if (attempt < maxAttempts && isRetryableWindowsInstallError(error)) {
+        sleepSync(250 * attempt);
+        continue;
+      }
+      throw error;
+    }
+  }
 }
 
 async function main() {
