@@ -18,6 +18,7 @@
   --tether: light-dark(#9e4636, #bc6150);
 }
 :root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] .art-light, :root:not([data-theme="dark"]) .art-dark { display: none !important; }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 24px/1.58 Newsreader,Georgia,serif;font-optical-sizing:auto;text-wrap:pretty}

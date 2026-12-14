@@ -8,10 +8,10 @@ export interface Arrival {
 }
 
 /**
- * How the reader arrived at a page, read from its address alone. The build
- * describes every story passage in `data-passages`; browser modules and tests
- * share these operations so what a page claims about the reader's path, the
- * links that carry it on, and the return they lead to cannot drift apart.
+ * How the reader arrived at a page, read from its address alone. The compiler
+ * describes every story passage once; browser modules and tests share these
+ * operations so what a page claims about the reader's path, the links that
+ * carry it on, and the return they lead to cannot drift apart.
  *
  * Two kinds of provenance travel with an excursion. `from` names the story
  * passage it began at (with `note` when it began at that passage's marginal

@@ -13,6 +13,9 @@ function references(html: string) {
       const attrs = Object.fromEntries(node.attrs.map(a => [a.name, a.value]));
       if (attrs.id) ids.add(attrs.id);
       for (const key of ['href', 'src']) if (key in attrs) links.push(attrs[key]);
+      for (const key of ['data-art', 'data-art-link']) {
+        if (attrs[key]) links.push(attrs[key] + '-light.png', attrs[key] + '-dark.png');
+      }
       if (node.tagName === 'link' && /\bcanonical\b/i.test(attrs.rel)) metadata.push(attrs.href);
       if (node.tagName === 'meta' && attrs.property === 'og:url') metadata.push(attrs.content);
       if ('content' in node) visit(node.content);
@@ -42,6 +45,7 @@ export async function checkSite(directory: string, { origin = publicUrl }: { ori
   const rewrites = new Map(config.rewrites.map(rule => [rule.source, rule.destination]));
   const sources = new Map(config.rewrites.map(rule => [rule.destination, rule.source]));
   const pages = new Map<string, ReturnType<typeof references>>();
+  const styles = new Map<string, string[]>();
   async function discover(dir: string) {
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
       const file = path.join(dir, entry.name);
@@ -49,6 +53,14 @@ export async function checkSite(directory: string, { origin = publicUrl }: { ori
       if (entry.isFile() && entry.name.endsWith('.html')) {
         const key = '/' + path.relative(root, file).split(path.sep).join('/');
         pages.set(key, references(await fs.readFile(file, 'utf8')));
+      }
+      if (entry.isFile() && entry.name.endsWith('.css')) {
+        const key = '/' + path.relative(root, file).split(path.sep).join('/');
+        const css = await fs.readFile(file, 'utf8');
+        const urls = [...css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)\s]+))\s*\)/g)]
+          .map(m => m[1] ?? m[2] ?? m[3])
+          .filter(u => !/^(?:data:|#)/i.test(u));
+        styles.set(key, urls);
       }
     }
   }
@@ -92,6 +104,17 @@ export async function checkSite(directory: string, { origin = publicUrl }: { ori
       if (!value || /\.html/i.test(value)) errors.push(`${file}: invalid canonical or og:url: ${value}`);
     }
     for (const href of page.links) {
+      links++;
+      try {
+        await destination(base, href);
+      } catch (error) {
+        errors.push(`${file}: ${href}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+  for (const [file, urls] of styles) {
+    const base = new URL(file, origin);
+    for (const href of urls) {
       links++;
       try {
         await destination(base, href);

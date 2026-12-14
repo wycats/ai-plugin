@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import baseline from '../fixtures/baseline.json' with { type: 'json' };
+import compat from '../fixtures/legacy-redirects.json' with { type: 'json' };
 
 const routes = ['/', '/trying', '/style', '/readings/recon'];
 const query = '?from=passage-4&question=result';
 
 test('legacy addresses keep provenance through permanent redirects', async ({ request }) => {
-  expect(baseline.pages).toHaveLength(24);
-  for (const { legacyFile, publicUrl } of baseline.pages) {
+  expect(compat.redirects).toHaveLength(24);
+  for (const { legacyFile, publicUrl } of compat.redirects) {
     const response = await request.get('/' + legacyFile + query, { maxRedirects: 0 });
     expect(response.status(), legacyFile).toBe(308);
     expect(response.headers().location, legacyFile).toBe(publicUrl + query);

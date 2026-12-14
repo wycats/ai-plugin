@@ -45,7 +45,7 @@
   </ul>
 {/snippet}
 
-<button class="contents-toggle folio-action" aria-label="Contents" aria-controls="contents" aria-expanded={contents.open} aria-haspopup="dialog" hidden={!paper.mounted}
+<button class="contents-toggle folio-action" aria-controls="contents" aria-expanded={contents.open} aria-haspopup="dialog" hidden={!paper.mounted}
   onclick={event => contents.openFrom(event.currentTarget)}>
   <FolioIcon /><span>Contents</span>
 </button>

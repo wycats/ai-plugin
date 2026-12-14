@@ -86,11 +86,7 @@ export function contentsState(book: () => Navigation, chosen: () => string | nul
   function closed() {
     if (dialog.open) return;
     open = false;
-    if (!closingForHistory) {
-      const target = document.getElementById(dialog.dataset.focusTarget ?? '');
-      delete dialog.dataset.focusTarget;
-      (target ?? opener).focus({ preventScroll: true });
-    }
+    if (!closingForHistory) opener.focus({ preventScroll: true });
     closingForHistory = false;
   }
 
@@ -110,7 +106,7 @@ export function contentsState(book: () => Navigation, chosen: () => string | nul
     reset: leave,
     restore(saved) {
       const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-      if (!saved || (initial && navigation?.type === 'reload')) return leave();
+      if (!saved || (initial && navigation?.type !== 'back_forward')) return leave();
       origin = saved.origin;
       unfold(saved.questionId);
       show(toggle());

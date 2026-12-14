@@ -1,11 +1,11 @@
 <script lang="ts">
   import { paper } from '../paper.svelte.ts';
   import { getProvenance } from '../provenance.svelte.ts';
-  import type { CompiledPage } from '../../../compiler/types.ts';
+  import type { PublicPage } from '../server/edition.ts';
   import FoldedTab from './FoldedTab.svelte';
 
   const provenance = getProvenance();
-  let { reading }: { reading: Exclude<CompiledPage, { role: 'story' }> } = $props();
+  let { reading }: { reading: Exclude<PublicPage, { role: 'story' }> } = $props();
   let questions = $derived(reading.besideQuestions);
   let chosen = $derived(provenance.chosen);
   let later = $derived(chosen && !questions.some(q => q.id === chosen?.id));

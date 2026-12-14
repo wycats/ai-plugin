@@ -43,13 +43,13 @@ export function publishSite(options: PublishOptions) {
     throw new Error('Expected staged index.html and assets directory');
   }
   const staged = fs.readdirSync(stagingDir, { withFileTypes: true })
-    .filter(entry => entry.name !== 'vercel.json' && entry.name !== 'type-study');
+    .filter(entry => entry.name !== 'assets' && entry.name !== 'vercel.json' && entry.name !== 'type-study');
   const incoming = new Set(['assets', 'vercel.json', ...staged.map(entry => entry.name)]);
   fs.mkdirSync(outDir, { recursive: true });
-  // Kit places page data alongside the flat HTML, under /trying and /style.
-  // Claim those directories only when they contain just Kit's payload.
+  // Kit places page data alongside flat HTML (e.g. /trying/__data.json).
+  // Claim any non-study directory whose sole entry is Kit's __data.json payload.
   function pageData(entry: fs.Dirent) {
-    if (entry.name !== 'trying' && entry.name !== 'style') return false;
+    if (entry.name === 'type-study') return false;
     const files = fs.readdirSync(path.join(outDir, entry.name), { withFileTypes: true });
     return files.length === 1 && files[0].isFile() && files[0].name === '__data.json';
   }
@@ -67,7 +67,6 @@ export function publishSite(options: PublishOptions) {
   for (const { name } of staged) {
     fs.cpSync(path.join(stagingDir, name), path.join(outDir, name), {
       recursive: true, force: false, errorOnExist: true,
-      filter: file => name !== 'assets' || path.basename(file) !== 'README.md',
     });
   }
   fs.cpSync(assetsDir, path.join(outDir, 'assets'), {

@@ -1,13 +1,15 @@
 import { tick } from 'svelte';
 import { measureLayout } from '../layout.svelte.ts';
+import { paper } from '../paper.svelte.ts';
 import { observeGeometry } from './measure.ts';
 
 export function marginalia(keepOpen: () => void) {
   return (passage: HTMLElement) => {
+    void paper.theme;
     const main = passage.closest('main')!;
     const note = passage.querySelector<HTMLElement>('.marginal-note')!;
     const anchor = passage.querySelector('.annotation-anchor')!;
-    const initial = note.querySelector<HTMLImageElement>('.initial')!;
+    const initials = [...note.querySelectorAll<HTMLImageElement>('.initial')];
     const toggle = passage.querySelector('.note-toggle')!;
 
     async function layout() {
@@ -21,6 +23,8 @@ export function marginalia(keepOpen: () => void) {
       if (!passage.isConnected) return;
       if (focused === toggle) note.querySelector('a')!.focus({ preventScroll: true });
 
+      const initial = initials.find(img => img.getBoundingClientRect().width > 0) ?? initials[0];
+      if (!initial) return;
       const bounds = passage.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(anchor);
@@ -49,6 +53,6 @@ export function marginalia(keepOpen: () => void) {
     }
 
     void layout();
-    return observeGeometry([main, passage.querySelector('.passage')!, note, initial], layout, initial);
+    return observeGeometry([main, passage.querySelector('.passage')!, note, ...initials], layout, initials);
   };
 }
