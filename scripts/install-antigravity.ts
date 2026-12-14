@@ -46,7 +46,7 @@ function isRetryableWindowsInstallError(error: unknown): boolean {
   return /EACCES|EPERM|EBUSY|Access is denied|being used by another process/i.test(msg);
 }
 
-function runWithCapturedStderr(command: string, args: string[]): void {
+export function runWithCapturedStderr(command: string, args: string[]): void {
   const result = spawnSync(command, args, {
     cwd: ROOT,
     encoding: "utf8",

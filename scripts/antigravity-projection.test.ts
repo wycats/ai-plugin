@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -10,7 +10,7 @@ import { discoverResourceFiles } from "./resource-discovery.ts";
 import { loadCanonicalComposition, parseCompositionLinks, projectCompositionLinks } from "./resource-composition.ts";
 import { createProjectionPlan } from "./projection-plan.ts";
 import { validateAntigravityModels } from "./antigravity-projection.ts";
-import { installOptions, installValidatedPackage } from "./install-antigravity.ts";
+import { installOptions, installValidatedPackage, runWithCapturedStderr } from "./install-antigravity.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const exec = promisify(execFile);
@@ -123,7 +123,6 @@ void test("installer retries transient Windows file-lock stderr from child proce
     const stateFile = join(scratch, "attempts.txt");
     const fakeAgy = join(scratch, "fake-agy.mjs");
     const script = [
-      `#!${process.execPath}`,
       `import { existsSync, readFileSync, writeFileSync } from "node:fs";`,
       `const args = process.argv.slice(2);`,
       `if (args[1] === "validate") process.exit(0);`,
@@ -136,13 +135,18 @@ void test("installer retries transient Windows file-lock stderr from child proce
       `}`,
     ].join("\n");
     await writeFile(fakeAgy, script, "utf8");
-    await chmod(fakeAgy, 0o755);
 
     const delays: number[] = [];
-    installValidatedPackage(fakeAgy, scratch, false, undefined, {
-      platform: "win32",
-      sleep: (ms) => { delays.push(ms); },
-    });
+    installValidatedPackage(
+      fakeAgy,
+      scratch,
+      false,
+      (command, args) => { runWithCapturedStderr(process.execPath, [command, ...args]); },
+      {
+        platform: "win32",
+        sleep: (ms) => { delays.push(ms); },
+      },
+    );
     assert.equal(await readFile(stateFile, "utf8"), "3");
     assert.deepEqual(delays, [250, 500]);
   } finally {
