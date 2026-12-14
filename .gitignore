@@ -12,6 +12,10 @@ dist/*
 !dist/wycats/
 !dist/wycats/**
 out/
+site/.svelte-kit/
+site/build/
+site/playwright-report/
+site/test-results/
 config.json
 config.*.local.json
 hooks-debug.log

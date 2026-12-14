@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2024",
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["compiler/**/*.ts", "src/lib/origin.ts", "tests/compiler/**/*.ts", "vitest.config.ts"]
+}

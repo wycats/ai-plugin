@@ -42,11 +42,27 @@ jobs:
       - name: Typecheck, lint, and test
         run: pnpm check
 
-      - name: Build and check the reading site
+      - name: Build the reading site
+        run: pnpm build:site
+
+      - name: Typecheck and link-check the reading site
+        run: pnpm check:site
+
+      - name: Unit and parity test the reading site
+        run: pnpm test:site:unit
+
+      - name: Cache Playwright Chromium
+        if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Run reading-site browser tests
+        if: runner.os == 'Linux'
         run: |
-          pnpm test:site
-          pnpm build:site
-          pnpm check:site
+          pnpm --filter @wycats/reading-site exec playwright install --with-deps chromium
+          pnpm test:site:e2e
 
       - name: Build VS Code projection
         run: pnpm build -- --config config.example.json
