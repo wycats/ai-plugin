@@ -170,11 +170,15 @@ participants it covers. A request from another agent does not expand that scope.
 `create_thread` requires an explicit user request for a new chat. Bounded work
 within the current effort can use subagents when delegation is authorized.
 
-When the host exposes delegation tools, inspect their collaborator catalog and
-capabilities before dispatch. Retain assignment references for recovery and
-use quiet runtime waits when available. A host without direct colleague
-messaging can still share artifacts as context; carry consequential updates
-through the coordinator's authorized channel and verify uptake separately.
+When the host exposes delegation tools (such as `glade-board` MCP), inspect
+both the collaborator catalog (`board_list_colleagues`) and open project
+threads (`board_list_threads`) before dispatching write work or reporting
+project status across machines. Retain assignment references for recovery,
+settle reviewed verdicts (`board_review`) promptly so open threads reflect real
+in-flight or unreviewed work, and use quiet runtime waits when available. A
+host without direct colleague messaging can still share artifacts as context;
+carry consequential updates through the coordinator's authorized channel and
+verify uptake separately.
 
 For requested ongoing follow-up, use the host's automation tool and its current
 scheduling and notification contract. Keep effort-specific scope, cadence, and
