@@ -83,6 +83,15 @@ before relying on what worked then.
 
 ## Working through a change
 
+- **Check the installed CLI before claiming a limitation or guessing an invocation.**
+  Read `<tool> --version` and the relevant `--help`. A guessed flag can have
+  side effects, including triggering inference.
+- **Publishing needs explicit authorization.** A release request covers one
+  release. Follow-ups need fresh authorization. A merge or tag that triggers
+  publication counts as publishing. Use the
+  [release-verification skill](../skills/workflows/release-verification/SKILL.md "composition:reference")
+  before publishing or sharing install commands for a new version.
+
 As we implement an approach, we may uncover a constraint we missed or a
 possibility worth pursuing. Carry
 [consequential expectations through execution and review](../skills/workflows/per-cycle/SKILL.md "composition:reference"),

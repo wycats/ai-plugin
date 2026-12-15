@@ -13,6 +13,8 @@ Toolchains are managed by [proto](https://moonrepo.dev/proto). Each project pins
 
 When a `.prototools` file is present, use the versions it specifies. Do not install global toolchain versions or suggest changing the pinned versions without reason.
 
+When [checking an installed CLI's version and help](./building-together.instructions.md "composition:reference"), run those checks in the project so they describe the executable the project will use.
+
 ## Package management
 
 The package manager is **pnpm**. All package operations use pnpm:
