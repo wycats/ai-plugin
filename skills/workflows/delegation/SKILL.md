@@ -125,6 +125,10 @@ and improve the combined result; a follow-up is a new contribution in the same
 collaboration, with its own assignment and result identity.
 
 Record what the owner accepted, supporting validation, unresolved questions,
-and who can act next. Commission another round when a specific uncertainty or
-piece of work warrants it. Keep useful differences of judgment available even
-when they do not need resolution for the current outcome.
+and who can act next. When a coordinator owns a sub-delegation's review (such as
+an advisory review, panel seat, or implementation check), explicitly settle the
+thread once you have read and incorporated the verdict—recording accepted,
+rejected, or a follow-up round—so completed work does not remain parked as
+unreviewed. Commission another round when a specific uncertainty or piece of
+work warrants it. Keep useful differences of judgment available even when they
+do not need resolution for the current outcome.
