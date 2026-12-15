@@ -126,7 +126,7 @@ produce it.
   A guessed flag can have side effects, including triggering inference.
 - **Publishing needs explicit authorization.** A release request covers one
   release. Follow-ups need fresh authorization. A merge or tag that triggers
-  publication counts as publishing. Use [release-verification](../skills/workflows/release-verification/SKILL.md "composition:reference")
+  publication counts as publishing. Use the `release-verification` skill
   before publishing or sharing install commands for a new version.
 
 ## Learning from use
