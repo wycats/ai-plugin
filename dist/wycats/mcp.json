@@ -6,7 +6,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@gladeai/agent-plugins-board",
+        "@gladeai/glade-board",
         "mcp"
       ]
     }
