@@ -21,7 +21,7 @@ export const AGENT_PLUGINS_MCP_SCHEMA =
 export const DEFAULT_BOARD_MCP_SERVERS: McpServersMap = {
   "glade-board": {
     command: "npx",
-    args: ["-y", "@gladeai/agent-plugins-board", "mcp"],
+    args: ["-y", "@gladeai/glade-board", "mcp"],
   },
 };
 
