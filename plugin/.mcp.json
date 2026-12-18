@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "glade-board": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@gladeai/glade-board",
+        "mcp"
+      ]
+    }
+  }
+}
