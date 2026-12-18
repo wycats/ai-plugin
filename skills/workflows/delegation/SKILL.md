@@ -64,6 +64,22 @@ assumptions their inquiry should examine. Name the artifact or behavior that
 will let the owner assess the contribution, what they may change, and what
 existing work must be preserved.
 
+When delegating across machines or shared repositories, keep workspace and
+project state clean:
+
+- **Check active threads before writing.** Inspect open work on the project
+  (for example `board_list_threads({ project })` and any `activeOnProject`
+  notice returned on dispatch) before editing or commissioning write work, so
+  you do not collide with an active task from another machine. Parallel
+  read-only audits need no serialization.
+- **Isolate delegated writes in a branch and git worktree.** Ask remote write
+  delegations to work in a dedicated branch/worktree rather than mutating a
+  machine's primary checkout in place.
+- **Separate reasoning from repository access.** For self-contained questions,
+  design critiques, or reasoning tasks that do not need a local checkout,
+  request workspace-independent execution (`workspaceMode: "none"`) rather than
+  requiring a checkout on the target machine.
+
 When earlier conclusions have become shorthand,
 [recover the exchanges that explain what mattered](../collaborative-rereading/SKILL.md "composition:load").
 A compact brief should save reconstruction without making a provisional
@@ -125,6 +141,9 @@ and improve the combined result; a follow-up is a new contribution in the same
 collaboration, with its own assignment and result identity.
 
 Record what the owner accepted, supporting validation, unresolved questions,
-and who can act next. Commission another round when a specific uncertainty or
+and who can act next. Settle each reviewed verdict promptly through the host's
+review contract (`accepted`, `rejected`, or `needs_followup`) once you have
+acted on it, so open delegation lists stay a trustworthy inbox of live or
+unreviewed work. Commission another round when a specific uncertainty or
 piece of work warrants it. Keep useful differences of judgment available even
 when they do not need resolution for the current outcome.
