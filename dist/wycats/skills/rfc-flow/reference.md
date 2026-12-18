@@ -163,42 +163,73 @@ Relevant systems, conventions, or earlier attempts that inform the design.
 Natural extensions explicitly left out of scope for this RFC.
 ```
 
-## Authored map vs. generated index (and the CLI seam)
+## Authored map vs. generated index (and the `rfc-flow` CLI)
 
 Separate **authored orientation** from **derived listings**:
 
-- **`docs/rfcs/README.md` (authored)** holds:
-  1. **Current Epic:** the 1–3 RFC transitions driving work right now and why.
-  2. **Next Epic (optional):** at most one queued upcoming arc, bounded by the
-     Stage 0 WIP cap so it does not turn into an unbounded backlog.
-  3. **Architecture Map:** a curated narrative grouping active and settled
-     contracts by domain/subsystem so a reader can orient in one pass.
+- **`docs/rfcs/README.md` (authored)** uses two lightweight Markdown conventions
+  so both humans and Exo / `rfc-flow` can project the repository without
+  extra metadata files:
+  1. **`## Current Epic: <Title>`:** 1–3 bullets, each linking a relative RFC
+     path (`[0001-slug.md](0001-slug.md)` or `[ideas/slug.md](ideas/slug.md)`),
+     an optional target stage (`available → recommended`, `0→1→2`, or
+     `-> accepted`), and an optional readiness note after `—` (surfaced verbatim
+     in Exo's Current Epic and RFC preview):
+     ```markdown
+     ## Current Epic: Repo-Native Flow
+
+     - **RFC 0001 (`available → recommended`):** [0001-rfc-flow-cli.md](0001-rfc-flow-cli.md)
+       — observe real use across two repositories before freezing at Stage 4.
+     ```
+  2. **`## Next Epic` (optional):** at most one queued upcoming arc, bounded by
+     the Stage 0 WIP cap so it does not turn into an unbounded backlog.
+  3. **`## Architecture Map`:** `### <Area Name>` subheadings containing bullets
+     with relative links to the RFCs in that subsystem (`[...](0001-slug.md)` or
+     `[...](ideas/slug.md)`). Linking the RFC files directly under `###` areas
+     drives Exo's **By area** grouping automatically—avoid prose-only headings
+     with zero linked RFCs. `rfc-flow check` validates both `## Current Epic`
+     and `## Architecture Map` links (ignoring HTML comments outside code fences).
 - **`docs/rfcs/INDEX.md` (generated pure output)** lists all RFCs grouped by
   `stage:` (and `ideas/`) so the corpus can be browsed directly on GitHub
-  without cloning or installing a tool. Generate it via a lightweight CLI or
-  git hook rather than hand-editing it on every transition.
-- **Quick repo-native inspection without a CLI:**
+  without cloning or installing a tool. Always regenerate it with
+  `rfc-flow index` rather than hand-editing tables (or set
+  `manage_index = false` in `docs/rfcs/config.toml` if the repo already
+  generates `INDEX.md` via an external tool such as `cargo xtask`).
+- **Using the `rfc-flow` CLI (preferred whenever installed):**
   ```sh
-  rg '^stage:' docs/rfcs/
-  ls docs/rfcs/ideas/
+  rfc-flow init                           # scaffold docs/rfcs/ + docs/canon/
+  rfc-flow status                         # stage counts, WIP caps, stale Stage 3s
+  rfc-flow new <slug> --title "<Title>"   # create Stage 0 idea with valid frontmatter
+  rfc-flow promote <id|slug> [--to <st>]  # explicit transition + regenerates INDEX.md
+  rfc-flow check                          # verify frontmatter, IDs, links, and INDEX.md
   ```
-  A dedicated CLI (e.g., in Rust or as part of Exo) can read the exact same
-  `docs/rfcs/` files and frontmatter to provide structured queries, WIP-cap
-  checks, and `INDEX.md` generation with zero corpus migration.
+  If `rfc-flow` is not installed on a machine, fall back to `rg '^stage:' docs/rfcs/`
+  and keep the exact YAML frontmatter (`---\nstage: <stage>\n---`) and `README.md`
+  conventions above so the corpus remains valid when checked later.
 
 ## Bootstrapping a repository
 
-When adopting RFC Flow in a new or existing repository:
+When adopting RFC Flow in a new or existing repository (so it is immediately
+coherent with both `rfc-flow check` and Exo's live view, even in RFC-only
+mode):
 
-1. **Create the skeleton:** `docs/rfcs/` with `README.md`, `0000-template.md`,
-   and `ideas/` (plus `INDEX.md` once the first RFC or generator is in place).
-2. **Establish the canon directory:** create `docs/canon/README.md` (scoped to
-   Reference + Subsystem Architecture) or link `docs/rfcs/README.md` to the
-   repository's existing authoritative docs tree.
+1. **Run `rfc-flow init`** (or create `docs/rfcs/` with `README.md`,
+   `0000-template.md`, `ideas/`, `INDEX.md`, and `docs/canon/README.md`). Never
+   omit YAML `stage:` frontmatter on numbered `XXXX-*.md` files—Markdown
+   `- **Status:** ...` lines are ignored by `rfc-flow`.
+2. **Establish the canon directory:** link `docs/rfcs/README.md` to `docs/canon/`
+   (or set `canon_dir` in `docs/rfcs/config.toml` if the repo already has an
+   authoritative docs tree; add `manage_index = false` if another tool owns
+   `INDEX.md`).
 3. **Document current reality in the canon, not fake backfill RFCs:** for an
    existing codebase, write concise present-tense domain summaries in
    `docs/canon/` describing how the system works today. Reserve `docs/rfcs/` for
    real decisions moving forward.
-4. **Seed the first epic:** capture immediate durable design questions in
-   `docs/rfcs/ideas/`, triage them with the user, and record the first epic's
-   1–3 target transitions in `docs/rfcs/README.md`.
+4. **Seed the first epic and map:** capture immediate durable design questions
+   with `rfc-flow new <slug>`, record 1–3 target transitions under
+   `## Current Epic:` (with `→ <stage>` and `— <readiness note>`), and link
+   active/settled RFCs under `### <Area>` headings in `## Architecture Map`.
+5. **Verify and register:** run `rfc-flow check` (must exit `0`) and run
+   `exo3 view` (or `exo3 workspace add`) so the repo appears immediately in the
+   global Exo hub (`https://<slug>.exo.localhost/` behind `locald`, in RFC-only
+   mode until `exo3 init` is ever run).

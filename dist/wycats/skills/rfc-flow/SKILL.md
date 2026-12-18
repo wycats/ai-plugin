@@ -183,6 +183,14 @@ rewriting its historical prose.
 
 ## Repository mechanics, templates, and bootstrapping
 
+Prefer the `rfc-flow` CLI whenever it is installed (`rfc-flow init`, `status`,
+`new`, `promote`, `demote`, `withdraw`, `index`, `check`) so frontmatter,
+numbering, `docs/rfcs/INDEX.md`, and Exo's live projection stay coherent by
+construction. Run `rfc-flow check` after any RFC creation, transition, or
+`docs/rfcs/README.md` update (and `exo3 view` or `exo3 workspace add` when
+bootstrapping a repo you want to browse in the global Exo hub, even in RFC-only
+mode).
+
 Read [the RFC Flow reference](reference.md) when you need:
 
 - the flat directory layout (`docs/rfcs/ideas/` + `docs/rfcs/XXXX-slug.md`),
