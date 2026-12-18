@@ -121,6 +121,14 @@ We may recover a requirement the new design hasn't accounted for. A compatibilit
 commitment may require retaining an output or behavior while replacing how we
 produce it.
 
+- **Check the installed CLI** before claiming a limitation or guessing an
+  invocation. Read `<tool> --version` and the relevant subcommand’s `--help`.
+  A guessed flag can have side effects, including triggering inference.
+- **Publishing needs explicit authorization.** A release request covers one
+  release. Follow-ups need fresh authorization. A merge or tag that triggers
+  publication counts as publishing. Use the `release-verification` skill
+  before publishing or sharing install commands for a new version.
+
 ## Learning from use
 
 As we try what we've built in the activity it is meant to support,
