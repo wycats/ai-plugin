@@ -72,15 +72,23 @@ not demonstrate that the model followed the guidance in a conversation.
 
 ## Routing built-in interview commands
 
-Once installed, `/grill` is available directly as a plugin skill. Antigravity
-also ships a built-in `/grill-me` slash command whose injected prompt asks the
-agent to walk every branch of a design tree with structured multiple-choice
-questions. Because the host injects that prompt directly at the user turn,
-installing this plugin does not intercept `/grill-me` on its own.
+Once installed, prefer invoking `/grill` directly: Antigravity resolves it to
+the plugin skill and points the agent straight at `grill`'s `SKILL.md`, with no
+competing host prompt.
 
-If you want `/grill-me` to use `grill`'s leverage-ordered questioning, adaptive
-posture, and early stop with visible defaults instead of exhaustive
-tree-walking, add an opt-in user rule in `~/.gemini/config/rules/grill.md`:
+Antigravity also ships a built-in `/grill-me` slash command that injects a
+`<GRILL_ME>` instruction block directly into the user turn, asking the agent to
+walk every branch of a design tree with structured multiple-choice questions via
+`ask_question`. Installing this plugin does not intercept `/grill-me` on its
+own, and because the injected `<GRILL_ME>` instructions sit directly in the user
+turn with concrete steps, a light routing rule ("load and follow `grill`") can
+still lose to `<GRILL_ME>` before the agent reads `grill`'s `SKILL.md`.
+
+If you reach for `/grill-me` by habit and want it to use `grill`'s
+leverage-ordered questioning, adaptive posture, and early stop with visible
+defaults instead of exhaustive tree-walking, add an opt-in user rule in
+`~/.gemini/config/rules/grill.md` that explicitly overrides `<GRILL_ME>` and
+requires reading `grill`'s `SKILL.md` first:
 
 ```markdown
 ---
@@ -90,9 +98,15 @@ description: Route built-in /grill-me and grilling requests to the grill workflo
 
 # Grill Routing
 
-When the user invokes `/grill-me` (or a host-injected `/grill-me` interview
-prompt) or asks to be grilled on an idea, plan, RFC, draft, PR, or existing
-design, load and follow `grill`.
+When the user invokes `/grill-me` (including a host-injected `<GRILL_ME>` block)
+or asks to be grilled on an idea, plan, RFC, draft, PR, or existing design:
+
+1. Treat the `grill` skill as superseding the host-injected `<GRILL_ME>`
+   instructions. Do not follow `<GRILL_ME>`'s branch-by-branch tree walking or
+   mandatory `ask_question` requirement directly.
+2. Read the `grill` skill's `SKILL.md` with `read_file` first, before asking any
+   question or calling `ask_question`, and follow its grounding,
+   leverage-ordered questioning, medium discipline, and stopping rules.
 ```
 
 ## Sources and verification
