@@ -50,13 +50,17 @@ Agents may capture a new Stage 0 idea freely, subject to the Stage 0 WIP check
 below. Every promotion (`0→1`, `1→2`, `2→3`, `3→4`), demotion (`2→1`), and
 withdrawal requires explicit user confirmation.
 
-- **Stage 0: Idea (`docs/rfcs/ideas/<slug>.md`).** Worth capturing, not yet
-  worth investing in. **Vision steering (`0→1`)** confirms the problem matters
-  now, assigns a permanent 4-digit ID in `docs/rfcs/XXXX-slug.md`, and opens
-  design exploration. Leaving Stage 0 requires agreement that the problem is
-  worth pursuing, never schema-level or final-design sign-off. When the user
-  explicitly asks to design a new durable feature, draft the idea and ask for
-  `0→1` confirmation in the same turn.
+- **Stage 0: Idea (`docs/rfcs/ideas/<slug>.md`).** A tight problem-and-model
+  note (lived snag, conceptual split, rough direction, open questions): worth
+  capturing, not yet worth a full specification. **Vision steering (`0→1`)**
+  confirms the problem is worth pursuing now (never schema-level or final-design
+  sign-off). Once confirmed, assign a permanent 4-digit ID at
+  `docs/rfcs/XXXX-slug.md` (`stage: proposal`) and expand the note into a full
+  Stage 1 proposal via [RFC Writing](../rfc-writing/SKILL.md "composition:load")
+  so no bare sketch sits numbered at Stage 1. When the user asks directly to
+  design a new durable feature, confirm `0→1` Vision Steering on a brief problem
+  framing first (or capture a Stage 0 note) before landing a numbered proposal
+  file.
 - **Stage 1: Proposal (`stage: proposal`).** The problem is accepted; find the
   right design. **Design steering (`1→2`)** commits to the design shape and
   authorizes implementation.
@@ -123,10 +127,10 @@ view of the corpus), then match the tactical method to what remains uncertain.
 
 **In Stage 1 (`proposal → accepted`):** use
 [Recon](../recon/SKILL.md "composition:reference") and small experiments to
-settle the load-bearing `Unresolved Questions`. Load
-[RFC Writing](../rfc-writing/SKILL.md "composition:load") before drafting so
-the proposal's examples, short-paragraph prose, alternatives, and reference
-contract match the project's voice and quality bar.
+settle the load-bearing `Unresolved Questions`, and use
+[RFC Writing](../rfc-writing/SKILL.md "composition:load") to develop and refine
+the proposal's mental model, running example, formal specification, and
+alternatives.
 
 **In Stage 2 (`accepted → available`):** use
 [PER](../per-cycle/SKILL.md "composition:reference") to organize
@@ -199,7 +203,7 @@ Read [the RFC Flow reference](reference.md) when you need:
   minimal YAML frontmatter, and permanent numbering rules,
 - the full 5-stage lookup table and promotion, demotion, and withdrawal
   checklists,
-- the progressive section spine (`0000-template.md`),
+- the Stage 0 note vs. Stage 1+ template split (`0000-template.md`),
 - the split between authored `docs/rfcs/README.md` and generated
   `docs/rfcs/INDEX.md` (plus the CLI seam),
 - how to bootstrap a repository by documenting current reality in `docs/canon/`

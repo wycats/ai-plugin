@@ -43,7 +43,7 @@ void test("Antigravity package preserves canonical prose and resolves links afte
     const rule = plan.resources.find(({ resource }) => resource.persistentContext);
     assert.ok(rule);
     assert.equal(parseResourceFrontmatter(await readFile(rule.outputPath, "utf8")).data.trigger, "always_on");
-    for (const name of ["recon", "recon-worker", "editorial-reader"]) {
+    for (const name of ["recon", "recon-worker", "editorial-reader", "rfc-author"]) {
       const { data } = parseResourceFrontmatter(await readFile(join(output, "agents", `${name}.md`), "utf8"));
       assert.equal(data.name, name);
       assert.equal(data.subagent, true);
@@ -54,6 +54,8 @@ void test("Antigravity package preserves canonical prose and resolves links afte
         assert.ok(Array.isArray(data.tools));
         assert.ok(data.tools.includes("send_message"));
         assert.equal(data.tools.includes("invoke_subagent"), name === "recon");
+        assert.equal(data.tools.includes("write_to_file"), name === "rfc-author");
+        assert.equal(data.tools.includes("replace_file_content"), name === "rfc-author");
         assert.equal(new Set(data.tools).size, data.tools.length);
       }
     }
@@ -65,6 +67,10 @@ void test("Antigravity package preserves canonical prose and resolves links afte
     }
     const manifest = JSON.parse(await readFile(join(output, "plugin.json"), "utf8")) as { name: string };
     assert.equal(manifest.name, "wycats");
+    const capabilities = JSON.parse(await readFile(join(output, "projection-capabilities.json"), "utf8")) as {
+      defaultToolMapping: { available: string[] };
+    };
+    assert.ok(capabilities.defaultToolMapping.available.includes("file editing"));
     await assert.rejects(readFile(join(output, "hooks/hooks.json")), { code: "ENOENT" });
     await assert.rejects(readFile(join(output, "scripts/persistent-context-hook.mjs")), { code: "ENOENT" });
   } finally { await rm(scratch, { recursive: true, force: true }); }
@@ -204,7 +210,7 @@ void test("configured native model tiers reach generated agent definitions", asy
     await writeFile(configPath, JSON.stringify(config));
     const output = join(root, "output");
     await exec(process.execPath, [join(ROOT, "scripts/build.ts"), "--config", configPath, "--output", output], { cwd: ROOT });
-    for (const [name, tier] of [["recon", "pro"], ["recon-worker", "pro"], ["editorial-reader", "flash_lite"]]) {
+    for (const [name, tier] of [["recon", "pro"], ["recon-worker", "pro"], ["editorial-reader", "flash_lite"], ["rfc-author", "pro"]]) {
       assert.equal(parseResourceFrontmatter(await readFile(join(output, "agents", `${name}.md`), "utf8")).data.model, tier);
     }
   } finally { await rm(root, { recursive: true, force: true }); }

@@ -6,7 +6,7 @@ const modelMapping = z.string().nullable();
 // Role names are authored by agents. Known roles provide editor suggestions;
 // custom roles and omitted mappings are supported by the build.
 const modelsSchema = z.object({
-  "fast": modelMapping.optional().describe("High-capability model for agents that need strong reasoning (recon, recon-worker). Examples: 'Claude Opus 4.6 Fast (vercel)', 'opus', null (platform default)."),
+  "fast": modelMapping.optional().describe("High-capability model for agents that need strong reasoning (recon, recon-worker, rfc-author). Examples: 'Claude Opus 4.6 Fast (vercel)', 'opus', null (platform default)."),
   "balanced": modelMapping.optional().describe("Mid-tier model role available to agent definitions. Examples: 'Gemini 3.1 Pro Preview (vercel)', 'sonnet', null (platform default)."),
   "auxiliary": modelMapping.optional().describe("Model for delegated editorial reading (editorial-reader). Examples: 'GPT 5.4 (vercel)', 'haiku', null (platform default)."),
 }).catchall(modelMapping)

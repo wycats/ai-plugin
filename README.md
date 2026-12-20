@@ -214,8 +214,11 @@ the coordinator chooses suitable workers from the host's available agents.
 `recon` is the user-facing investigation agent. The delegated
 [`editorial-reader`](agents/editorial-reader.agent.md) reads a draft from its
 intended audience's starting point, investigates ambiguities, and develops
-revisions with the writer. Its supporting stances keep the author's judgment
-and the reader's understanding present in that work.
+revisions with the writer; its supporting stances keep the author's judgment
+and the reader's understanding present in that work. The delegated [`rfc-author`](agents/rfc-author.agent.md) authors or expands
+Stage 1+ RFCs from a clean context using `rfc-writing` and its bundled
+Rust/Ember exemplars, separate from the compressed bullet cadence of a coding
+chat.
 
 ### Hooks and instructions
 

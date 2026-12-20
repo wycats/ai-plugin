@@ -46,7 +46,7 @@ export async function writeAntigravityManifest(
       "nonpersistent Copilot instructions",
     ],
     defaultToolMapping: {
-      available: ["file reads and search", "shell commands", "delegation", "inter-agent messages"],
+      available: ["file reads and search", "file editing", "shell commands", "delegation", "inter-agent messages"],
       omitted: ["browser", "persistent memory", "Exo", "dedicated testing, tasks, and GitHub tools"],
       note: "Shell commands remain subject to host permissions. Users can extend config.antigravity.example.json mappings for their host.",
     },
