@@ -70,6 +70,31 @@ available. These are model-directed reads; automatic linked-body preloading has
 not been established for this target. A successful build or CLI validation does
 not demonstrate that the model followed the guidance in a conversation.
 
+## Routing built-in interview commands
+
+Once installed, `/grill` is available directly as a plugin skill. Antigravity
+also ships a built-in `/grill-me` slash command whose injected prompt asks the
+agent to walk every branch of a design tree with structured multiple-choice
+questions. Because the host injects that prompt directly at the user turn,
+installing this plugin does not intercept `/grill-me` on its own.
+
+If you want `/grill-me` to use `grill`'s leverage-ordered questioning, adaptive
+posture, and early stop with visible defaults instead of exhaustive
+tree-walking, add an opt-in user rule in `~/.gemini/config/rules/grill.md`:
+
+```markdown
+---
+trigger: always_on
+description: Route built-in /grill-me and grilling requests to the grill workflow skill.
+---
+
+# Grill Routing
+
+When the user invokes `/grill-me` (or a host-injected `/grill-me` interview
+prompt) or asks to be grilled on an idea, plan, RFC, draft, PR, or existing
+design, load and follow `grill`.
+```
+
 ## Sources and verification
 
 - [Antigravity plugin authoring](https://antigravity.google/docs/build-plugins/)
