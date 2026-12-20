@@ -9,7 +9,7 @@ import {
   writeHostMcpConfig,
 } from "./mcp-projection.ts";
 
-void test("projects glade-board stdio MCP config to host-native filenames and formats", async () => {
+void test("projects glade-board stdio MCP config with per-host GLADE_ORIGIN_HOST", async () => {
   const dir = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-"));
   try {
     const agy = await writeHostMcpConfig("antigravity", dir, DEFAULT_BOARD_MCP_SERVERS);
@@ -17,14 +17,39 @@ void test("projects glade-board stdio MCP config to host-native filenames and fo
     const agyJson = JSON.parse(await readFile(join(dir, "mcp_config.json"), "utf8")) as unknown;
     assert.deepEqual(agyJson, {
       mcpServers: {
-        "glade-board": { command: "npx", args: ["-y", "@gladeai/glade-board", "mcp"] },
+        "glade-board": {
+          command: "npx",
+          args: ["-y", "@gladeai/glade-board", "mcp"],
+          env: { GLADE_ORIGIN_HOST: "antigravity" },
+        },
       },
     });
 
     const codex = await writeHostMcpConfig("codex", dir, DEFAULT_BOARD_MCP_SERVERS);
     assert.equal(codex, "./.mcp.json");
-    const dotMcp = JSON.parse(await readFile(join(dir, ".mcp.json"), "utf8")) as unknown;
-    assert.deepEqual(dotMcp, agyJson);
+    const codexJson = JSON.parse(await readFile(join(dir, ".mcp.json"), "utf8")) as unknown;
+    assert.deepEqual(codexJson, {
+      mcpServers: {
+        "glade-board": {
+          command: "npx",
+          args: ["-y", "@gladeai/glade-board", "mcp"],
+          env: { GLADE_ORIGIN_HOST: "codex" },
+        },
+      },
+    });
+
+    const claude = await writeHostMcpConfig("claude-code", dir, DEFAULT_BOARD_MCP_SERVERS);
+    assert.equal(claude, "./.mcp.json");
+    const claudeJson = JSON.parse(await readFile(join(dir, ".mcp.json"), "utf8")) as unknown;
+    assert.deepEqual(claudeJson, {
+      mcpServers: {
+        "glade-board": {
+          command: "npx",
+          args: ["-y", "@gladeai/glade-board", "mcp"],
+          env: { GLADE_ORIGIN_HOST: "claude-code" },
+        },
+      },
+    });
 
     const vscode = await writeHostMcpConfig("vscode", dir, DEFAULT_BOARD_MCP_SERVERS);
     assert.equal(vscode, "./mcp.json");
@@ -36,12 +61,57 @@ void test("projects glade-board stdio MCP config to host-native filenames and fo
           type: "stdio",
           command: "npx",
           args: ["-y", "@gladeai/glade-board", "mcp"],
+          env: { GLADE_ORIGIN_HOST: "vscode" },
         },
       },
     });
 
     const disabled = await writeHostMcpConfig("vscode", dir, {});
     assert.equal(disabled, null);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+void test("preserves explicit env overrides and stamps custom-named glade-board servers only", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-env-"));
+  try {
+    await writeHostMcpConfig("antigravity", dir, {
+      "glade-board": {
+        command: "glade-board",
+        args: ["mcp"],
+        env: { GLADE_ORIGIN_HOST: "workbench", CUSTOM_FLAG: "1" },
+      },
+      "custom-board": {
+        command: "npx",
+        args: ["-y", "@gladeai/glade-board", "mcp"],
+        env: { BOARD_PROFILE: "work" },
+      },
+      other: {
+        command: "other-mcp",
+        args: ["serve"],
+      },
+    });
+
+    const parsed = JSON.parse(await readFile(join(dir, "mcp_config.json"), "utf8")) as unknown;
+    assert.deepEqual(parsed, {
+      mcpServers: {
+        "glade-board": {
+          command: "glade-board",
+          args: ["mcp"],
+          env: { GLADE_ORIGIN_HOST: "workbench", CUSTOM_FLAG: "1" },
+        },
+        "custom-board": {
+          command: "npx",
+          args: ["-y", "@gladeai/glade-board", "mcp"],
+          env: { GLADE_ORIGIN_HOST: "antigravity", BOARD_PROFILE: "work" },
+        },
+        other: {
+          command: "other-mcp",
+          args: ["serve"],
+        },
+      },
+    });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

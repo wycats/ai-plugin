@@ -51,6 +51,35 @@ function formatPortableAgentPluginsMcpJson(servers: McpServersMap): string {
   );
 }
 
+export type McpHostTarget = "antigravity" | "claude-code" | "codex" | "vscode";
+
+function isGladeBoardServer(name: string, cfg: McpServerConfig): boolean {
+  if (name === "glade-board") return true;
+  if (cfg.command.includes("glade-board")) return true;
+  return cfg.args?.some((arg) => arg.includes("glade-board")) ?? false;
+}
+
+function resolveTargetMcpServers(
+  target: McpHostTarget,
+  servers: McpServersMap,
+): McpServersMap {
+  const resolved: Record<string, McpServerConfig> = {};
+  for (const [name, cfg] of Object.entries(servers)) {
+    if (!isGladeBoardServer(name, cfg)) {
+      resolved[name] = cfg;
+      continue;
+    }
+    resolved[name] = {
+      ...cfg,
+      env: {
+        GLADE_ORIGIN_HOST: target,
+        ...cfg.env,
+      },
+    };
+  }
+  return resolved;
+}
+
 /**
  * Write host-native MCP registration files for each supported caller target:
  * - Antigravity: `mcp_config.json` at plugin root
@@ -59,16 +88,17 @@ function formatPortableAgentPluginsMcpJson(servers: McpServersMap): string {
  * - VS Code:     `mcp.json` (Agent Plugins 1.0 portable MCP format with `$schema` and `type: "stdio"`)
  */
 export async function writeHostMcpConfig(
-  target: "antigravity" | "claude-code" | "codex" | "vscode",
+  target: McpHostTarget,
   outDir: string,
   servers: McpServersMap,
 ): Promise<string | null> {
   if (Object.keys(servers).length === 0) return null;
+  const resolved = resolveTargetMcpServers(target, servers);
   if (target === "vscode") {
-    await writeFile(join(outDir, "mcp.json"), formatPortableAgentPluginsMcpJson(servers));
+    await writeFile(join(outDir, "mcp.json"), formatPortableAgentPluginsMcpJson(resolved));
     return "./mcp.json";
   }
   const filename = target === "antigravity" ? "mcp_config.json" : ".mcp.json";
-  await writeFile(join(outDir, filename), formatMcpServersJson(servers));
+  await writeFile(join(outDir, filename), formatMcpServersJson(resolved));
   return `./${filename}`;
 }
