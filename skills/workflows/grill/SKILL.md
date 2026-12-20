@@ -42,8 +42,9 @@ before locking them into choices.
        check whether you crossed below the load-bearing line; jump to the next real tension or wrap up
      re-rank, collapse, or drop remaining questions based on what the answer changed
 3. Close at the load-bearing boundary
-   Present settled decisions (with reasoning) + sensible defaults for skipped details
-   Give the user a chance to veto any default or confirm the next step, then proceed
+   Present settled decisions (with reasoning) + remaining defaults framed as crisp one-line tradeoffs (X rather than Y)
+   When confirming before edits or an unconfirmed next step, close with a structured card:
+     proceed with defaults, OR ask me about the defaults in Q&A (re-entering step 2 for each remaining choice)
 ```
 
 ## Ground and surface what is at stake
@@ -173,17 +174,25 @@ Close with a concise, two-part summary:
 1. **Settled decisions:** each load-bearing choice paired with the tension or
    reasoning that shaped it, so [the reasoning stays attached](../../stances/relational-continuity/SKILL.md "composition:reference")
    to whatever revision, plan, RFC, or implementation follows.
-2. **Sensible defaults (for quick veto):** the lower-leverage details you
-   intentionally left unasked, stated visibly with your chosen defaults so the
-   user can override any surprise in one line without enduring extra rounds.
+2. **Remaining defaults (framed as tradeoffs):** keep choices with real,
+   non-obvious tradeoffs inside the grill rather than smuggling them into a
+   closing list, and leave trivial mechanical details out. For the few
+   genuinely lower-leverage defaults still worth surfacing, write each as a
+   crisp one-line tradeoff (`doing X rather than Y`) so the user never has to
+   reverse-engineer what alternative was set aside.
 
-Pause after the summary when defaults affect file edits, implementation, or an
-unconfirmed next step so the user can veto any default and confirm what should
-happen next (revise the draft, write the plan or RFC, implement, or leave the
-artifact alone if the grill showed it already holds). Where the user already
-asked for a non-destructive artifact — such as drafting a plan in plan mode —
-carry the settled decisions and defaults straight into it, keeping the defaults
-visible for easy revision.
+When pausing before file edits, implementation, or an unconfirmed next step,
+close with a structured question card rather than asking the user to audit a
+block of bullets in freeform prose. Offer **Proceed with these defaults**
+(naming the concrete next step — revise the draft, write the plan or RFC,
+implement, or leave the artifact alone) alongside **Ask me about the defaults**
+(and, if one default clearly stands out, an option to grill just that item).
+If the user chooses **Ask me about the defaults**, step straight back into the
+same one-at-a-time, tradeoff-framed Q&A for each remaining choice before
+proceeding. Where the user already asked for a non-destructive artifact — such
+as drafting a plan in plan mode — carry the settled decisions and defaults
+straight into it, keeping each default stated as a crisp tradeoff for easy
+revision.
 
 When the grill reveals that the real activity is something else, route cleanly:
 use [triage-loose-ends](../triage-loose-ends/SKILL.md "composition:reference")
