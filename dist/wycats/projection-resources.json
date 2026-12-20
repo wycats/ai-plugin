@@ -159,6 +159,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "generatedSource": "./skills/grill/SKILL.md",
+      "identity": "skill:grill",
+      "exposure": "public"
+    },
+    {
       "canonicalSource": "./skills/workflows/implementation-quality/SKILL.md",
       "generatedSource": "./skills/implementation-quality/SKILL.md",
       "identity": "skill:implementation-quality",

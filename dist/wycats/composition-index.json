@@ -746,7 +746,7 @@
     {
       "canonicalSource": "./skills/workflows/delegation/SKILL.md",
       "canonicalSourceIdentity": "skill:delegation",
-      "canonicalLine": 68,
+      "canonicalLine": 83,
       "generatedSource": "./skills/delegation/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -757,7 +757,7 @@
     {
       "canonicalSource": "./skills/workflows/delegation/SKILL.md",
       "canonicalSourceIdentity": "skill:delegation",
-      "canonicalLine": 75,
+      "canonicalLine": 90,
       "generatedSource": "./skills/delegation/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -768,7 +768,7 @@
     {
       "canonicalSource": "./skills/workflows/delegation/SKILL.md",
       "canonicalSourceIdentity": "skill:delegation",
-      "canonicalLine": 119,
+      "canonicalLine": 134,
       "generatedSource": "./skills/delegation/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -948,6 +948,110 @@
       "generatedTarget": "./com.github.copilot/agents/editorial-reader.agent.md",
       "canonicalTarget": "./agents/editorial-reader.agent.md",
       "canonicalTargetIdentity": "agent:editorial-reader"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 27,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/diagnostic-questioning/SKILL.md",
+      "canonicalTarget": "./skills/stances/diagnostic-questioning/SKILL.md",
+      "canonicalTargetIdentity": "skill:diagnostic-questioning"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 28,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/socratic-elicitation/SKILL.md",
+      "canonicalTarget": "./skills/stances/socratic-elicitation/SKILL.md",
+      "canonicalTargetIdentity": "skill:socratic-elicitation"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 55,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/observational-grounding/SKILL.md",
+      "canonicalTarget": "./skills/stances/observational-grounding/SKILL.md",
+      "canonicalTargetIdentity": "skill:observational-grounding"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 99,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/interpretive-synthesis/SKILL.md",
+      "canonicalTarget": "./skills/stances/interpretive-synthesis/SKILL.md",
+      "canonicalTargetIdentity": "skill:interpretive-synthesis"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 118,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/joint-reading/SKILL.md",
+      "canonicalTarget": "./skills/stances/joint-reading/SKILL.md",
+      "canonicalTargetIdentity": "skill:joint-reading"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 130,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/collaborative-grounding/SKILL.md",
+      "canonicalTarget": "./skills/stances/collaborative-grounding/SKILL.md",
+      "canonicalTargetIdentity": "skill:collaborative-grounding"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 175,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/relational-continuity/SKILL.md",
+      "canonicalTarget": "./skills/stances/relational-continuity/SKILL.md",
+      "canonicalTargetIdentity": "skill:relational-continuity"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 198,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/triage-loose-ends/SKILL.md",
+      "canonicalTarget": "./skills/workflows/triage-loose-ends/SKILL.md",
+      "canonicalTargetIdentity": "skill:triage-loose-ends"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 200,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/vision-steering/SKILL.md",
+      "canonicalTarget": "./skills/stances/vision-steering/SKILL.md",
+      "canonicalTargetIdentity": "skill:vision-steering"
+    },
+    {
+      "canonicalSource": "./skills/workflows/grill/SKILL.md",
+      "canonicalSourceIdentity": "skill:grill",
+      "canonicalLine": 201,
+      "generatedSource": "./skills/grill/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/steer-by-vision/SKILL.md",
+      "canonicalTarget": "./skills/workflows/steer-by-vision/SKILL.md",
+      "canonicalTargetIdentity": "skill:steer-by-vision"
     },
     {
       "canonicalSource": "./skills/workflows/implementation-quality/SKILL.md",

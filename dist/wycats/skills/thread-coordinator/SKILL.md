@@ -177,3 +177,14 @@ through the coordinator's authorized channel and verify uptake separately.
 For requested ongoing follow-up, use the host's automation tool and its current
 scheduling and notification contract. Keep effort-specific scope, cadence, and
 reporting conditions in that effort's instructions.
+
+## Board surfaces
+
+When coordinating across `glade-board` MCP threads, inspect both the
+collaborator catalog (`board_list_colleagues`) and open project threads
+(`board_list_threads`) before dispatching write work or reporting cross-machine
+status. Pass `role: "observer"` on `board_inspect` when peeking at threads
+commissioned by another session so coordination checks never settle an owner's
+thread prematurely; use `role: "owner"` only for threads this session
+delegated, and `board_review` for explicit rejections, follow-up rounds, or
+human-reviewed threads.

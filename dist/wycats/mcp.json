@@ -8,7 +8,10 @@
         "-y",
         "@gladeai/glade-board",
         "mcp"
-      ]
+      ],
+      "env": {
+        "GLADE_ORIGIN_HOST": "vscode"
+      }
     }
   }
 }

@@ -61,6 +61,21 @@ assumptions their inquiry should examine. Name the artifact or behavior that
 will let the owner assess the contribution, what they may change, and what
 existing work must be preserved.
 
+When delegating across machines or shared repositories, keep workspace and
+project state clean:
+
+- **Check active work before writing.** Inspect open tasks touching the
+  repository before editing or commissioning write work, so you do not collide
+  with an active run from another machine. Parallel read-only audits need no
+  serialization.
+- **Isolate delegated writes in a branch and worktree.** Ask remote write
+  delegations to work in a dedicated branch or worktree rather than mutating a
+  machine's primary checkout in place.
+- **Separate reasoning from repository access.** For self-contained questions,
+  design critiques, or reasoning tasks that do not need a local checkout,
+  request workspace-independent execution rather than requiring a checkout on
+  the target machine.
+
 When earlier conclusions have become shorthand,
 [recover the exchanges that explain what mattered](../collaborative-rereading/SKILL.md "composition:load").
 A compact brief should save reconstruction without making a provisional
@@ -122,6 +137,26 @@ and improve the combined result; a follow-up is a new contribution in the same
 collaboration, with its own assignment and result identity.
 
 Record what the owner accepted, supporting validation, unresolved questions,
-and who can act next. Commission another round when a specific uncertainty or
-piece of work warrants it. Keep useful differences of judgment available even
-when they do not need resolution for the current outcome.
+and who can act next. Keep ownership clear when reading results: only the
+owning effort should consume or settle its own delegation, while a coordinator
+or sibling checking in on another effort should inspect read-only without
+closing someone else's thread. Record an explicit verdict when rejecting a
+result, commissioning another round, or closing work reserved for human review.
+Keep useful differences of judgment available even when they do not need
+resolution for the current outcome.
+
+## Board surfaces
+
+When delegating through `glade-board` MCP:
+
+- Inspect open project threads (`board_list_threads`) before dispatching write
+  work, and check any `activeOnProject` notice returned on dispatch.
+- Use `workspaceMode: "worktree"` to isolate remote write work and
+  `workspaceMode: "none"` for self-contained reasoning tasks that do not need a
+  repository checkout.
+- Pass `role: "owner"` on `board_inspect` when this session commissioned the
+  thread (coordinator-owned runs settle automatically on read once a verdict
+  arrives) and `role: "observer"` whenever peeking at another session's thread
+  so read-only inspection never settles it.
+- Call `board_review` when rejecting a result, launching a follow-up round
+  (`needs_followup`), or recording a verdict on a human-reviewed thread.

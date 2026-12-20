@@ -272,6 +272,12 @@
       "edges": []
     },
     {
+      "source": "skill:grill",
+      "generatedSource": "./skills/grill/SKILL.md",
+      "activity": [],
+      "edges": []
+    },
+    {
       "source": "skill:implementation-quality",
       "generatedSource": "./skills/implementation-quality/SKILL.md",
       "activity": [],

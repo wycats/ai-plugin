@@ -175,6 +175,11 @@ change what they thought they wanted to say.
 
 ### Workflow orchestration
 
+- **`/grill`**: surface load-bearing tensions in an idea, plan, RFC, draft, PR,
+  or existing design through leverage-ordered, one-at-a-time questioning.
+  Ground in observable state first, adapt posture to the material (illuminating
+  open spaces, stress-testing concrete drafts, or extracting known
+  constraints), and stop at the load-bearing boundary with visible defaults.
 - **`/steer-by-vision`**: recover what the work should make possible, compare
   plausible next moves, and recommend a direction. Carry the reasons and useful
   alternatives forward so new evidence can inform the next choice.
