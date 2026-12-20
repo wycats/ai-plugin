@@ -38,7 +38,7 @@
     {
       "canonicalSource": "./agents/editorial-reader.agent.md",
       "canonicalSourceIdentity": "agent:editorial-reader",
-      "canonicalLine": 59,
+      "canonicalLine": 61,
       "generatedSource": "./com.github.copilot/agents/editorial-reader.agent.md",
       "relation": "load",
       "context": "passage",
@@ -49,7 +49,7 @@
     {
       "canonicalSource": "./agents/editorial-reader.agent.md",
       "canonicalSourceIdentity": "agent:editorial-reader",
-      "canonicalLine": 64,
+      "canonicalLine": 66,
       "generatedSource": "./com.github.copilot/agents/editorial-reader.agent.md",
       "relation": "load",
       "context": "passage",
@@ -78,6 +78,17 @@
       "generatedTarget": "./skills/recon/SKILL.md",
       "canonicalTarget": "./skills/workflows/recon/SKILL.md",
       "canonicalTargetIdentity": "skill:recon"
+    },
+    {
+      "canonicalSource": "./agents/rfc-author.agent.md",
+      "canonicalSourceIdentity": "agent:rfc-author",
+      "canonicalLine": 18,
+      "generatedSource": "./com.github.copilot/agents/rfc-author.agent.md",
+      "relation": "load",
+      "context": "activity",
+      "generatedTarget": "./skills/rfc-writing/SKILL.md",
+      "canonicalTarget": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalTargetIdentity": "skill:rfc-writing"
     },
     {
       "canonicalSource": "./skills/stances/authorial-continuity/SKILL.md",
@@ -1195,7 +1206,18 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 110,
+      "canonicalLine": 59,
+      "generatedSource": "./skills/rfc-flow/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/rfc-writing/SKILL.md",
+      "canonicalTarget": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalTargetIdentity": "skill:rfc-writing"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-flow",
+      "canonicalLine": 114,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -1206,7 +1228,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 111,
+      "canonicalLine": 115,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/gap-reading/SKILL.md",
@@ -1216,7 +1238,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 117,
+      "canonicalLine": 121,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/steer-by-vision/SKILL.md",
@@ -1226,7 +1248,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 125,
+      "canonicalLine": 129,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/recon/SKILL.md",
@@ -1236,7 +1258,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 127,
+      "canonicalLine": 131,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -1247,7 +1269,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 132,
+      "canonicalLine": 136,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/per-cycle/SKILL.md",
@@ -1257,7 +1279,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 146,
+      "canonicalLine": 150,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/rfc-writing/SKILL.md",
@@ -1267,7 +1289,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 163,
+      "canonicalLine": 167,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -1278,7 +1300,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-flow",
-      "canonicalLine": 181,
+      "canonicalLine": 185,
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/gap-reading/SKILL.md",
@@ -1288,7 +1310,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 20,
+      "canonicalLine": 21,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "activity",
@@ -1299,7 +1321,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 22,
+      "canonicalLine": 23,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -1310,7 +1332,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 39,
+      "canonicalLine": 43,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/rfc-flow/SKILL.md",
@@ -1320,7 +1342,17 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 43,
+      "canonicalLine": 71,
+      "generatedSource": "./skills/rfc-writing/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./com.github.copilot/agents/rfc-author.agent.md",
+      "canonicalTarget": "./agents/rfc-author.agent.md",
+      "canonicalTargetIdentity": "agent:rfc-author"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-writing",
+      "canonicalLine": 74,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -1331,17 +1363,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 82,
-      "generatedSource": "./skills/rfc-writing/SKILL.md",
-      "relation": "reference",
-      "generatedTarget": "./skills/per-cycle/SKILL.md",
-      "canonicalTarget": "./skills/workflows/per-cycle/SKILL.md",
-      "canonicalTargetIdentity": "skill:per-cycle"
-    },
-    {
-      "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
-      "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 94,
+      "canonicalLine": 100,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/authorial-continuity/SKILL.md",
@@ -1351,7 +1373,7 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 126,
+      "canonicalLine": 171,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./com.github.copilot/agents/editorial-reader.agent.md",
@@ -1361,7 +1383,17 @@
     {
       "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
       "canonicalSourceIdentity": "skill:rfc-writing",
-      "canonicalLine": 163,
+      "canonicalLine": 209,
+      "generatedSource": "./skills/rfc-writing/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/per-cycle/SKILL.md",
+      "canonicalTarget": "./skills/workflows/per-cycle/SKILL.md",
+      "canonicalTargetIdentity": "skill:per-cycle"
+    },
+    {
+      "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalSourceIdentity": "skill:rfc-writing",
+      "canonicalLine": 243,
       "generatedSource": "./skills/rfc-writing/SKILL.md",
       "relation": "load",
       "context": "passage",

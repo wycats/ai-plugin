@@ -66,6 +66,34 @@
       "edges": []
     },
     {
+      "source": "agent:rfc-author",
+      "generatedSource": "./com.github.copilot/agents/rfc-author.agent.md",
+      "activity": [
+        {
+          "identity": "skill:rfc-writing",
+          "generatedSource": "./skills/rfc-writing/SKILL.md"
+        },
+        {
+          "identity": "skill:public-design-reasoning",
+          "generatedSource": "./skills/public-design-reasoning/SKILL.md"
+        }
+      ],
+      "edges": [
+        {
+          "source": "agent:rfc-author",
+          "target": "skill:rfc-writing",
+          "canonicalSource": "./agents/rfc-author.agent.md",
+          "canonicalLine": 18
+        },
+        {
+          "source": "skill:rfc-writing",
+          "target": "skill:public-design-reasoning",
+          "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
+          "canonicalLine": 21
+        }
+      ]
+    },
+    {
       "source": "skill:authorial-continuity",
       "generatedSource": "./skills/authorial-continuity/SKILL.md",
       "activity": [],
@@ -323,7 +351,7 @@
           "source": "skill:rfc-writing",
           "target": "skill:public-design-reasoning",
           "canonicalSource": "./skills/workflows/rfc-writing/SKILL.md",
-          "canonicalLine": 20
+          "canonicalLine": 21
         }
       ]
     },

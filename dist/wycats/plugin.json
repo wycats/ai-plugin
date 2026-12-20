@@ -9,7 +9,8 @@
         "paths": [
           "./agents/editorial-reader.agent.md",
           "./agents/recon-worker.agent.md",
-          "./agents/recon.agent.md"
+          "./agents/recon.agent.md",
+          "./agents/rfc-author.agent.md"
         ],
         "exclusive": true
       },

@@ -21,6 +21,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./agents/rfc-author.agent.md",
+      "generatedSource": "./com.github.copilot/agents/rfc-author.agent.md",
+      "identity": "agent:rfc-author",
+      "exposure": "private"
+    },
+    {
       "canonicalSource": "./skills/stances/authorial-continuity/SKILL.md",
       "generatedSource": "./skills/authorial-continuity/SKILL.md",
       "identity": "skill:authorial-continuity",
