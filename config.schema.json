@@ -21,7 +21,7 @@
       "type": "object",
       "properties": {
         "fast": {
-          "description": "High-capability model for agents that need strong reasoning (recon, recon-worker). Examples: 'Claude Opus 4.6 Fast (vercel)', 'opus', null (platform default).",
+          "description": "High-capability model for agents that need strong reasoning (recon, recon-worker, rfc-author). Examples: 'Claude Opus 4.6 Fast (vercel)', 'opus', null (platform default).",
           "type": [
             "string",
             "null"

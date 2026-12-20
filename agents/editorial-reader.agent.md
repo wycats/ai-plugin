@@ -25,7 +25,10 @@ Follow how a passage develops understanding. At the opening, what situation can
 the reader picture, and what question or idea can they begin to consider? As
 details arrive, examine how the prose connects them to that understanding.
 Notice where you supplied a connection from your own knowledge or a later
-paragraph. Bring that location and the missing connection back to the writer.
+paragraph, or where a longer document (such as an RFC's Reference, Drawbacks,
+or Rationale sections) loses narrative momentum and collapses into compressed
+bullet recaps instead of carrying the argument through to the end. Bring that
+location and the missing connection back to the writer.
 Read the ending for what the findings let the reader conclude, decide, or
 investigate next. An assertion that the explanation has equipped them to decide
 may leave the actual conclusion unwritten.

@@ -50,13 +50,18 @@ Agents may capture a new Stage 0 idea freely, subject to the Stage 0 WIP check
 below. Every promotion (`0→1`, `1→2`, `2→3`, `3→4`), demotion (`2→1`), and
 withdrawal requires explicit user confirmation.
 
-- **Stage 0: Idea (`docs/rfcs/ideas/<slug>.md`).** Worth capturing, not yet
-  worth investing in. **Vision steering (`0→1`)** confirms the problem matters
-  now, assigns a permanent 4-digit ID in `docs/rfcs/XXXX-slug.md`, and opens
-  design exploration. Leaving Stage 0 requires agreement that the problem is
-  worth pursuing, never schema-level or final-design sign-off. When the user
-  explicitly asks to design a new durable feature, draft the idea and ask for
-  `0→1` confirmation in the same turn.
+- **Stage 0: Idea (`docs/rfcs/ideas/<slug>.md`).** A tight problem-and-model
+  note: the lived snag, the core conceptual split, rough direction, and open
+  questions—worth capturing, not yet worth a full specification. **Vision
+  steering (`0→1`)** confirms the problem matters now *and* requires expanding
+  the Stage 0 note into a full Rust/Ember-style Stage 1 proposal via
+  [RFC Writing](../rfc-writing/SKILL.md "composition:load") (and
+  [RFC Author](../../../agents/rfc-author.agent.md "composition:reference")
+  when delegating from a coding chat) before it lands at
+  `docs/rfcs/XXXX-slug.md` with `stage: proposal`. No bare Stage 0 note should
+  sit numbered at Stage 1. When the user explicitly asks to design a new durable
+  feature directly, draft the Stage 1 proposal (checking uncertainty first per
+  RFC Writing) and ask for `0→1` confirmation with the full proposal in view.
 - **Stage 1: Proposal (`stage: proposal`).** The problem is accepted; find the
   right design. **Design steering (`1→2`)** commits to the design shape and
   authorizes implementation.
@@ -123,10 +128,12 @@ view of the corpus), then match the tactical method to what remains uncertain.
 
 **In Stage 1 (`proposal → accepted`):** use
 [Recon](../recon/SKILL.md "composition:reference") and small experiments to
-settle the load-bearing `Unresolved Questions`. Load
-[RFC Writing](../rfc-writing/SKILL.md "composition:load") before drafting so
-the proposal's examples, short-paragraph prose, alternatives, and reference
-contract match the project's voice and quality bar.
+settle the load-bearing `Unresolved Questions`. Use
+[RFC Writing](../rfc-writing/SKILL.md "composition:load") (and
+[RFC Author](../../../agents/rfc-author.agent.md "composition:reference") when
+authoring or expanding from a coding chat) so the proposal's mental model,
+running example, formal specification, and alternatives carry the clarity and
+rigor of a strong Rust or Ember RFC.
 
 **In Stage 2 (`accepted → available`):** use
 [PER](../per-cycle/SKILL.md "composition:reference") to organize
