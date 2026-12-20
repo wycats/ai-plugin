@@ -15,7 +15,7 @@ docs/
   rfcs/
     README.md                   # Authored: Current Epic, optional Next Epic, Architecture Map
     INDEX.md                    # Generated pure output: stage-grouped listing for GitHub browsing
-    0000-template.md            # Progressive RFC template
+    0000-template.md            # Stage 1+ RFC template
     ideas/                      # Stage 0 only: unnumbered slugs (e.g. my-idea.md)
       my-idea.md
     0001-example-feature.md     # Permanent flat path from Stage 1 through Stage 4 / Withdrawn
@@ -24,9 +24,22 @@ docs/
 
 ### Rules of the tree
 
-Numbered RFCs live at flat permanent paths directly under `docs/rfcs/XXXX-slug.md` from Stage 1 onward and never move across stage directories, so relative links from `docs/canon/`, sibling RFCs, pull requests, and commit messages remain valid permanently. For every numbered RFC, YAML frontmatter `stage:` is the single source of truth (`proposal`, `accepted`, `available`, `recommended`, `withdrawn`). Unnumbered Stage 0 ideas live in `docs/rfcs/ideas/<slug>.md` and move once on confirmed `0→1` promotion, receiving the next unused 4-digit number across `docs/rfcs/XXXX-*.md` (or, in an OSS repository with concurrent external RFC pull requests, the PR number at acceptance/merge to avoid counter collisions); that number never changes afterward.
-
-Tactical execution records stay out of `docs/rfcs/`. Keep recon notes, PER arcs, and execution plans in `docs/per/` (or PRs and issues) linked to the RFC rather than inside `docs/rfcs/` or on long-lived branches, so trunk-based development and feature-flagged collaboration on `main` do not pollute RFC promotion diffs. Distill negative evidence—rejected alternatives and why they failed—into the RFC's `Rationale and Alternatives` as it is learned.
+- Numbered RFCs live at flat permanent paths directly under
+  `docs/rfcs/XXXX-slug.md` from Stage 1 onward and never move across stage
+  directories, so relative links from `docs/canon/`, sibling RFCs, pull
+  requests, and commit messages stay valid permanently.
+- YAML frontmatter `stage:` is the single source of truth for every numbered
+  RFC (`proposal`, `accepted`, `available`, `recommended`, `withdrawn`).
+- Unnumbered Stage 0 ideas live in `docs/rfcs/ideas/<slug>.md` and move once on
+  confirmed `0→1` promotion, receiving the next unused 4-digit number across
+  `docs/rfcs/XXXX-*.md` (or, in an OSS repository with concurrent external RFC
+  pull requests, the PR number at acceptance/merge to avoid counter collisions);
+  that number never changes afterward.
+- Tactical execution records (recon notes, PER arcs, execution plans) stay out
+  of `docs/rfcs/` in `docs/per/` (or PRs and issues) linked to the RFC rather
+  than on long-lived branches, so trunk-based development on `main` does not
+  pollute RFC promotion diffs. Distill negative evidence (rejected alternatives
+  and why they failed) into `Rationale and Alternatives` as it is learned.
 
 ## Minimal frontmatter
 
@@ -60,19 +73,45 @@ top explaining why the idea was dropped or what replaced it.
 
 ### Promoting forward (`0→1`, `1→2`, `2→3`, `3→4`)
 
-Every confirmed promotion starts by updating the RFC so its prose, open questions, and frontmatter `stage:` reflect what the completed stage established. On `0→1` only, move `docs/rfcs/ideas/<slug>.md` to `docs/rfcs/XXXX-<slug>.md` with `stage: proposal` and expand the compact Stage 0 note into a full Stage 1 proposal through `rfc-writing` (or `rfc-author`), so no bare idea sketch sits numbered at `stage: proposal`. Later promotions edit `stage:` in place without moving the file.
-
-At `2→3`, update `docs/canon/` (Reference and Subsystem Architecture) in present tense while implementation context is still hot, and surface any sibling Stage 3 RFCs ready for `3→4` freeze. At `3→4`, confirm `docs/canon/` matches observed use, freeze the RFC body, and add `superseded_by:` or `amended_by:` frontmatter pointers to any earlier Stage 4 RFCs affected without rewriting their historical prose. Finish every promotion by updating `Current Epic` and `Architecture Map` in `docs/rfcs/README.md`, then regenerating `docs/rfcs/INDEX.md` if a CLI or hook is configured.
+1. Update the RFC so its prose, open questions, and frontmatter `stage:` reflect
+   what the completed stage established.
+2. On `0→1` only, move `docs/rfcs/ideas/<slug>.md` to `docs/rfcs/XXXX-<slug>.md`
+   with `stage: proposal` and expand the Stage 0 note into a full Stage 1
+   proposal through `rfc-writing` (or `rfc-author`), so no bare idea sketch sits
+   numbered at `stage: proposal`. Later promotions edit `stage:` in place
+   without moving the file.
+3. At `2→3`, update `docs/canon/` (Reference and Subsystem Architecture) in
+   present tense while implementation context is hot, and surface any sibling
+   Stage 3 RFCs ready for `3→4` freeze.
+4. At `3→4`, confirm `docs/canon/` matches observed use, freeze the RFC body,
+   and add `superseded_by:` or `amended_by:` frontmatter pointers to any earlier
+   Stage 4 RFCs affected without rewriting their historical prose.
+5. Update `Current Epic` and `Architecture Map` in `docs/rfcs/README.md`, then
+   regenerate `docs/rfcs/INDEX.md` (with `rfc-flow index` or the configured
+   hook) and run `rfc-flow check`.
 
 ### Re-steering, demoting (`2→1`), or withdrawing (`→ withdrawn`)
 
-When an amendment surfaces during Stage 2, keep the previously agreed commitment visible while proposing the change; once confirmed by the user, update the contract and record a brief `## Amendments` note explaining what changed and why. If the agreed contract cannot hold, demote `2→1` by setting `stage: proposal`, recording why in `Unresolved Questions` and `Rationale and Alternatives`, and pausing dependent implementation. When an idea or proposal is dropped, withdraw it by setting `stage: withdrawn` (or removing/archiving a Stage 0 idea with a withdrawal note if it saw meaningful exploration) and adding a `## Withdrawal Note` near the top.
+- To amend during Stage 2, keep the previously agreed commitment visible while
+  proposing the change; once confirmed by the user, update the contract and
+  record a brief `## Amendments` note explaining what changed and why.
+- To demote `2→1`, set `stage: proposal`, record why the agreed contract could
+  not hold in `Unresolved Questions` and `Rationale and Alternatives`, and pause
+  dependent implementation.
+- To withdraw a dropped idea or proposal, set `stage: withdrawn` (or remove or
+  archive a Stage 0 idea with a withdrawal note if it saw meaningful
+  exploration) and add a `## Withdrawal Note` near the top.
 
 ## Stage 0 notes vs. the Stage 1+ template (`0000-template.md`)
 
-Stage 0 ideas under `docs/rfcs/ideas/<slug>.md` do not use the full proposal template. Keep a Stage 0 file to a tight problem-and-model note covering the lived snag, the core conceptual split, the rough shape of the direction, and the open questions that would have to be answered if the project invests.
+Stage 0 ideas under `docs/rfcs/ideas/<slug>.md` do not use the full proposal
+template. Keep a Stage 0 file to a tight problem-and-model note covering the
+lived snag, the core conceptual split, the rough shape of the direction, and the
+open questions that would have to be answered if the project invests.
 
-Once an idea passes `0→1` Vision Steering, expand it into the full Stage 1+ proposal spine below (`docs/rfcs/0000-template.md`), modeled on Rust and Ember RFCs. Expect this spine to evolve as the project learns what helps its readers.
+Once an idea passes `0→1` Vision Steering, expand it into the full Stage 1+
+proposal spine below (`docs/rfcs/0000-template.md`), modeled on Rust and Ember
+RFCs. Expect this spine to evolve as the project learns what helps its readers.
 
 ```markdown
 ---
@@ -134,9 +173,16 @@ Note natural extensions explicitly left out of scope for this RFC.
 
 ## Authored map vs. generated index (and the `rfc-flow` CLI)
 
-Keep authored orientation separate from derived listings. `docs/rfcs/README.md` is authored by hand and follows three lightweight Markdown conventions so both humans and Exo / `rfc-flow` can project the repository without extra metadata files.
+Keep authored orientation separate from derived listings. `docs/rfcs/README.md`
+is authored by hand and follows three lightweight Markdown conventions so both
+humans and Exo / `rfc-flow` can project the repository without extra metadata
+files.
 
-Under `## Current Epic: <Title>`, list 1–3 bullets, each linking a relative RFC path (`[0001-slug.md](0001-slug.md)` or `[ideas/slug.md](ideas/slug.md)`), an optional target stage (`available → recommended`, `0→1→2`, or `-> accepted`), and an optional readiness note after `—` (surfaced verbatim in Exo's Current Epic and RFC preview):
+Under `## Current Epic: <Title>`, list 1–3 bullets, each linking a relative RFC
+path (`[0001-slug.md](0001-slug.md)` or `[ideas/slug.md](ideas/slug.md)`), an
+optional target stage (`available → recommended`, `0→1→2`, or `-> accepted`),
+and an optional readiness note after `—` (surfaced verbatim in Exo's Current
+Epic and RFC preview):
 
 ```markdown
 ## Current Epic: Repo-Native Flow
@@ -145,9 +191,21 @@ Under `## Current Epic: <Title>`, list 1–3 bullets, each linking a relative RF
   — observe real use across two repositories before freezing at Stage 4.
 ```
 
-An optional `## Next Epic` section holds at most one queued upcoming arc, bounded by the Stage 0 WIP cap so it does not turn into an unbounded backlog. Below that, `## Architecture Map` groups linked RFCs under `### <Area Name>` subheadings using relative links (`[...](0001-slug.md)` or `[...](ideas/slug.md)`). Linking the RFC files directly under `###` areas drives Exo's **By area** grouping automatically, so avoid prose-only headings with zero linked RFCs. `rfc-flow check` validates both `## Current Epic` and `## Architecture Map` links while ignoring HTML comments outside code fences.
+An optional `## Next Epic` section holds at most one queued upcoming arc,
+bounded by the Stage 0 WIP cap so it does not turn into an unbounded backlog.
+Below that, `## Architecture Map` groups linked RFCs under `### <Area Name>`
+subheadings using relative links (`[...](0001-slug.md)` or
+`[...](ideas/slug.md)`). Linking the RFC files directly under `###` areas drives
+Exo's **By area** grouping automatically, so avoid prose-only headings with zero
+linked RFCs. `rfc-flow check` validates both `## Current Epic` and
+`## Architecture Map` links while ignoring HTML comments outside code fences.
 
-`docs/rfcs/INDEX.md` is a generated pure output listing all RFCs grouped by `stage:` (and `ideas/`) so the corpus can be browsed directly on GitHub without cloning or installing a tool. Always regenerate it with `rfc-flow index` rather than hand-editing tables, or set `manage_index = false` in `docs/rfcs/config.toml` if the repository already generates `INDEX.md` via an external tool such as `cargo xtask`.
+`docs/rfcs/INDEX.md` is a generated pure output listing all RFCs grouped by
+`stage:` (and `ideas/`) so the corpus can be browsed directly on GitHub without
+cloning or installing a tool. Always regenerate it with `rfc-flow index` rather
+than hand-editing tables, or set `manage_index = false` in
+`docs/rfcs/config.toml` if the repository already generates `INDEX.md` via an
+external tool such as `cargo xtask`.
 
 Prefer the `rfc-flow` CLI whenever it is installed:
 
@@ -159,12 +217,32 @@ rfc-flow promote <id|slug> [--to <st>]  # explicit transition + regenerates INDE
 rfc-flow check                          # verify frontmatter, IDs, links, and INDEX.md
 ```
 
-If `rfc-flow` is not installed on a machine, fall back to `rg '^stage:' docs/rfcs/` and preserve the exact YAML frontmatter (`---\nstage: <stage>\n---`) and `README.md` conventions above so the corpus validates cleanly when checked later.
+If `rfc-flow` is not installed on a machine, fall back to
+`rg '^stage:' docs/rfcs/` and preserve the exact YAML frontmatter
+(`---\nstage: <stage>\n---`) and `README.md` conventions above so the corpus
+validates cleanly when checked later.
 
 ## Bootstrapping a repository
 
-When adopting RFC Flow in a new or existing repository so it is immediately coherent with both `rfc-flow check` and Exo's live view (even in RFC-only mode), start by running `rfc-flow init` (or creating `docs/rfcs/` with `README.md`, `0000-template.md`, `ideas/`, `INDEX.md`, and `docs/canon/README.md`). Never omit YAML `stage:` frontmatter on numbered `XXXX-*.md` files, because Markdown `- **Status:** ...` lines are ignored by `rfc-flow`.
+When adopting RFC Flow in a new or existing repository so it is immediately
+coherent with both `rfc-flow check` and Exo's live view (even in RFC-only mode):
 
-Next, establish the canon directory by linking `docs/rfcs/README.md` to `docs/canon/` (or setting `canon_dir` in `docs/rfcs/config.toml` if the repository already has an authoritative docs tree, and adding `manage_index = false` if another tool owns `INDEX.md`). For an existing codebase, document current reality as concise present-tense domain summaries in `docs/canon/` rather than writing fake backfill RFCs; reserve `docs/rfcs/` for real decisions moving forward.
-
-Finally, seed the first epic and map: capture immediate durable design questions with `rfc-flow new <slug>`, record 1–3 target transitions under `## Current Epic:` (with `→ <stage>` and `— <readiness note>`), and link active or settled RFCs under `### <Area>` headings in `## Architecture Map`. Finish by running `rfc-flow check` (which must exit `0`) and registering the repo with `exo3 view` (or `exo3 workspace add`) so it appears immediately in the global Exo hub (`https://<slug>.exo.localhost/` behind `locald`, in RFC-only mode until `exo3 init` is ever run).
+1. Run `rfc-flow init` (or create `docs/rfcs/` with `README.md`,
+   `0000-template.md`, `ideas/`, `INDEX.md`, and `docs/canon/README.md`). Never
+   omit YAML `stage:` frontmatter on numbered `XXXX-*.md` files, because
+   Markdown `- **Status:** ...` lines are ignored by `rfc-flow`.
+2. Establish the canon directory by linking `docs/rfcs/README.md` to
+   `docs/canon/` (or setting `canon_dir` in `docs/rfcs/config.toml` if the
+   repository already has an authoritative docs tree, and adding
+   `manage_index = false` if another tool owns `INDEX.md`). For an existing
+   codebase, document current reality as concise present-tense domain summaries
+   in `docs/canon/` rather than writing fake backfill RFCs; reserve `docs/rfcs/`
+   for real decisions moving forward.
+3. Capture immediate durable design questions with `rfc-flow new <slug>`, record
+   1–3 target transitions under `## Current Epic:` (with `→ <stage>` and
+   `— <readiness note>`), and link active or settled RFCs under `### <Area>`
+   headings in `## Architecture Map`.
+4. Run `rfc-flow check` (which must exit `0`) and register the repo with
+   `exo3 view` (or `exo3 workspace add`) so it appears in the global Exo hub
+   (`https://<slug>.exo.localhost/` behind `locald`, in RFC-only mode until
+   `exo3 init` is ever run).

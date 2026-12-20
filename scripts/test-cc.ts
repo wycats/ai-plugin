@@ -36,6 +36,7 @@ const EXPECTED_AGENTS = [
   "recon",
   "recon-worker",
   "editorial-reader",
+  "rfc-author",
 ];
 
 const EXPECTED_SKILLS = [

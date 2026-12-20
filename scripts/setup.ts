@@ -310,7 +310,7 @@ async function setup() {
     );
 
     const fast = await p.text({
-      message: "Fast model (execute, prepare, recon):",
+      message: "Fast model (recon, recon-worker, rfc-author):",
       placeholder: "e.g. claude-opus-4-6",
     });
     if (p.isCancel(fast)) {
@@ -319,7 +319,7 @@ async function setup() {
     }
 
     const balanced = await p.text({
-      message: "Balanced model (review):",
+      message: "Balanced model (custom agents):",
       placeholder: "e.g. claude-sonnet-4",
     });
     if (p.isCancel(balanced)) {

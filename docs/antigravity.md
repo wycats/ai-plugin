@@ -49,11 +49,13 @@ Our `vscode` target configures Copilot. Antigravity uses a separate agent host:
 | Authored policy/observer hooks | Included through the Copilot hook envelope | Omitted pending event and tool-envelope qualification |
 | Installation | Local plugin-location setting or published package | `agy plugin install`, shared global plugin directory |
 
-The default tool mappings cover file reading/search, shell commands, delegation,
-and messages. The Recon worker can message its coordinator without receiving the
-coordinator's delegation tool. Browser, memory, Exo, and dedicated GitHub/testing
-tools need separate mappings; shell commands remain available within host
-permissions. Agent definitions without an authored tool list use host defaults.
+The default tool mappings cover file reading/search, file editing, shell
+commands, delegation, and messages. Subagents like `recon-worker` and
+`rfc-author` can message their coordinator without receiving the coordinator's
+delegation tool, while only `rfc-author` receives the editing tools. Browser,
+memory, Exo, and dedicated GitHub/testing tools need separate mappings; shell
+commands remain available within host permissions. Agent definitions without an
+authored tool list use host defaults.
 
 Stances remain available for contextual discovery. Antigravity documents
 `disable-model-invocation` for explicit-only skills, but hiding individual

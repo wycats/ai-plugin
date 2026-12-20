@@ -7,12 +7,12 @@ Stage 1 onward.
 
 Use the target repository's own recent RFCs for **domain vocabulary, file
 paths, and local conventions**. Use these exemplars for **voice, narrative
-momentum, and craft**—especially in repos whose earlier RFCs were terse
+momentum, and craft**, especially in repos whose earlier RFCs were terse
 outlines or bullet lists.
 
 ---
 
-## Part 1: Stage 0 — A tight problem-and-model note
+## Part 1: Stage 0 (RFC Flow): a tight problem-and-model note
 
 A Stage 0 idea (`docs/rfcs/ideas/<slug>.md`) earns its keep by naming the real
 snag, the conceptual split that unlocks a solution, and the questions that would
@@ -30,7 +30,7 @@ stage: idea
 
 Today `exo3 serve` locks itself to a single checkout directory and refuses any
 other project on port 7473. The moment you adopt `rfc-flow` across two or three
-repositories—or open a linked Git worktree for an in-flight branch—you either
+repositories (or open a linked Git worktree for an in-flight branch), you either
 juggle manual ports or hit a checkout conflict.
 
 ## The conceptual split
@@ -54,7 +54,7 @@ coupling to Exo's internals.
 - Should plain loopback fallback (without `locald`) use query routing
   (`/?workspace=<slug>`) or path-prefix routing (`/w/<slug>/`)?
 - How should `exo3 view` behave when invoked inside a repository that is not
-  yet registered—auto-register by default, or require an explicit flag?
+  yet registered: auto-register by default, or require an explicit flag?
 ```
 
 Notice what this Stage 0 note does *not* do: it does not invent fake `Drawbacks`
@@ -65,12 +65,13 @@ below.
 
 ---
 
-## Part 2: Stage 1+ — Real excerpts from classic Rust & Ember RFCs
+## Part 2: Stage 1+ (and external RFCs): excerpts from classic Rust and Ember RFCs
 
-Every excerpt below is verbatim from an accepted Rust or Ember RFC. Notice the
-shared register: collegial engineering prose addressing smart peers who were not
-in the room, concrete examples before abstract rules, short purposeful
-paragraphs, and almost zero bold-lead-in bullet recaps.
+Every excerpt below is drawn from an accepted Rust or Ember RFC (with `[...]`
+marking omitted interior paragraphs and markdown cross-links simplified to plain
+text). Notice the shared register: collegial engineering prose addressing smart
+peers who were not in the room, concrete examples before abstract rules, short
+purposeful paragraphs, and almost zero bold-lead-in argument recaps.
 
 ### 1. Summary: immediate concrete payoff when there is a visible surface
 
@@ -80,7 +81,7 @@ reader grasp the change in seconds (designed to render cleanly on screen). When
 the change is purely internal or architectural, keep `Summary` to one or two
 crisp prose paragraphs.
 
-From **Rust RFC 2005 (Match Ergonomics)**:
+From [**Rust RFC 2005 (Match Ergonomics)**](https://github.com/rust-lang/rfcs/blob/master/text/2005-match-ergonomics.md):
 
 > Better ergonomics for pattern-matching on references.
 >
@@ -93,6 +94,13 @@ From **Rust RFC 2005 (Match Ergonomics)**:
 > match x {
 >     &Some(ref y) => { ... },
 >     &None => { ... },
+> }
+>
+> // or using `*`:
+>
+> match *x {
+>     Some(ref x) => { ... },
+>     None => { ... },
 > }
 > ```
 >
@@ -111,7 +119,7 @@ From **Rust RFC 2005 (Match Ergonomics)**:
 > This is accomplished through automatic dereferencing and the introduction of
 > default binding modes.
 
-And from **Ember RFC 0410 (Tracked Properties)**:
+And from [**Ember RFC 0410 (Tracked Properties)**](https://github.com/emberjs/rfcs/blob/master/text/0410-tracked-properties.md):
 
 > Tracked properties introduce a simpler and more ergonomic system for tracking
 > state change in Ember applications. By taking advantage of new JavaScript
@@ -133,8 +141,8 @@ And from **Ember RFC 0410 (Tracked Properties)**:
 
 ### 2. Terminology: inline by default, upfront only when existing words collide
 
-Define new concepts inline where the reader first needs them, as in **Ember RFC
-0213 (Custom Components)**:
+Define new concepts inline where the reader first needs them, as in
+[**Ember RFC 0213 (Custom Components)**](https://github.com/emberjs/rfcs/blob/master/text/0213-custom-components.md):
 
 > This RFC introduces the concept of *component managers*. A component manager
 > is an object that is responsible for coordinating the lifecycle events that
@@ -163,7 +171,7 @@ Walk beside a smart peer: explain the simple mental model first, then trace a
 concrete case where today's mechanism breaks down, and carry those same
 examples forward as you show how the new design resolves them.
 
-From **Rust RFC 2094 (Non-Lexical Lifetimes)** by Niko Matsakis:
+From [**Rust RFC 2094 (Non-Lexical Lifetimes)**](https://github.com/rust-lang/rfcs/blob/master/text/2094-nll.md) by Niko Matsakis:
 
 > ### What is a lifetime?
 >
@@ -173,7 +181,7 @@ From **Rust RFC 2094 (Non-Lexical Lifetimes)** by Niko Matsakis:
 > compiler assigns the resulting reference a **lifetime**. This lifetime
 > corresponds to the span of the code where the reference may be used.
 >
-> ...
+> [...]
 >
 > So long as a reference is only used within one statement, today's lifetimes
 > are typically adequate. Problems arise however when you have a reference that
@@ -208,13 +216,13 @@ throat-clearing, and immediately concrete.
 
 In `Reference-Level Explanation`, shift cleanly from warm walkthrough into
 economical specification prose organized by semantic concept. Short paragraphs
-carry the invariants directly alongside exact types or equivalences—no nested
-checklist bullets. When exhaustive matrices, edge-case proofs, or non-goals
-would bog down a first read, layer the explanation (as in Rust RFC 2094) or
-move them into labeled Appendices (as in Rust RFC 3498, *Lifetime Capture Rules
-2024*).
+carry the invariants directly alongside exact types or equivalences, avoiding
+nested checklist bullets. When exhaustive matrices, edge-case proofs, or
+non-goals would bog down a first read, layer the explanation (as in Rust RFC
+2094) or move them into labeled Appendices (as in
+[Rust RFC 3498, *Lifetime Capture Rules 2024*](https://github.com/rust-lang/rfcs/blob/master/text/3498-lifetime-capture-rules-2024.md)).
 
-From **Rust RFC 2394 (`async_await`)** by withoutboats:
+From [**Rust RFC 2394 (`async_await`)**](https://github.com/rust-lang/rfcs/blob/master/text/2394-async_await.md) by withoutboats:
 
 > ### Return type of `async` functions, closures, and blocks
 >
@@ -235,6 +243,10 @@ From **Rust RFC 2394 (`async_await`)** by withoutboats:
 > when it hits an `await` point, and `Ready` with the item when it hits a
 > `return` point. Any attempt to poll it after it has already returned `Ready`
 > once will panic.
+>
+> The anonymous return type has a negative impl for the `Unpin` trait - that is
+> `impl !Unpin`. This is because the future could have internal references which
+> means it needs to never be moved.
 >
 > ### Lifetime capture in the anonymous future
 >
@@ -293,6 +305,10 @@ From **Rust RFC 2394 (`async_await`)**:
 > This would be very unergonomic and make async both much less pleasant to use
 > and much less easy to learn. This issue weighs heavily in the decision to
 > prefer returning the interior type.
+>
+> We could have it return `impl Future` but have lifetime capture work
+> differently for the return type of `async fn` than other functions; this seems
+> worse than showing the interior type.
 
 ### 6. Prior Art and Unresolved Questions: subheadings and paragraphs, not bold checklists
 
@@ -343,4 +359,11 @@ From **Rust RFC 2394 (`async_await`)**:
 >    it will look more like how you expect - `await { future }?` - this is rather
 >    noisy.
 > 2. Define the precedence as the obvious, if inconvenient precedence, requiring
->    users to write `(await future)?`.
+>    users to write `(await future)?` - this seems very surprising for users.
+> 3. Define the precedence as the inconvenient precedence - this seems equally
+>    surprising as the other precedence.
+> 4. Introduce a special syntax to handle the multiple applications, such as
+>    `await? future` - this seems very unusual in its own way.
+>
+> This is left as an unresolved question to find another solution or decide which
+> of these is least bad.

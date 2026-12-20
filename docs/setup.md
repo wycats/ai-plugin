@@ -358,6 +358,7 @@ Which platform you're building for. This determines the output format and platfo
 - `"vscode"` — for VS Code with GitHub Copilot; builds to `out/wycats/`
 - `"claude-code"` — for Claude Code; builds to `out/claude-code/`
 - `"codex"` — for Codex; builds to `out/codex/`
+- `"antigravity"` — for Antigravity; builds to `out/antigravity/`
 - `"pi"` — bounded Recon profile; builds to `out/pi/`
 
 ### `models`
@@ -366,7 +367,7 @@ Three roles that agents use, mapped to model strings for your provider:
 
 | Role        | What it's for                   | Which agents use it                   |
 | ----------- | ------------------------------- | ------------------------------------- |
-| `fast`      | Strong reasoning, complex tasks | recon, recon-worker                   |
+| `fast`      | Strong reasoning, complex tasks | recon, recon-worker, rfc-author        |
 | `balanced`  | Mid-tier model role             | Available for custom agent definitions |
 | `auxiliary` | Delegated editorial reading    | editorial-reader                      |
 
@@ -431,16 +432,18 @@ The default groups:
 | `tasks`            | Creating and running VS Code tasks                                     |
 | `github`           | GitHub PRs, issues, search, code review                                |
 
-The Claude example maps `communication` to `SendMessage` for both Recon and its
-worker. Recon also receives `Agent` and `TaskStop` through the `agent` group.
-This lets workers exchange findings without granting them new-agent creation or
-the `TaskStop` tool. `SendMessage` can resume an existing agent, and `TaskStop`
-controls background tasks more broadly than child agents. The mapping does not
-restrict messages to a particular recipient or stops to a particular owner.
-See Claude's [subagent documentation](https://code.claude.com/docs/en/sub-agents#resume-subagents)
-and [tools reference](https://code.claude.com/docs/en/tools-reference) for runtime
-availability and permissions. Other shipped profiles leave `communication`
-empty pending qualification of their mappings.
+The Claude example maps `communication` to `SendMessage` for Recon, its worker,
+and `rfc-author`. Recon also receives `Agent` and `TaskStop` through the `agent`
+group. This lets delegated workers exchange findings without granting them
+new-agent creation or the `TaskStop` tool. `SendMessage` can resume an existing
+agent, and `TaskStop` controls background tasks more broadly than child agents.
+The mapping does not restrict messages to a particular recipient or stops to a
+particular owner. See Claude's
+[subagent documentation](https://code.claude.com/docs/en/sub-agents#resume-subagents)
+and [tools reference](https://code.claude.com/docs/en/tools-reference) for
+runtime availability and permissions. The Antigravity example maps
+`communication` to `send_message` for the same roles. The VS Code, Codex, and
+Pi profiles leave `communication` empty pending qualification of their mappings.
 
 ## Keeping up to date
 

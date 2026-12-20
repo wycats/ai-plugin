@@ -49,11 +49,15 @@ void test("Claude investigators can communicate without giving workers delegatio
         assert.ok(Array.isArray(data.tools));
         return data.tools as string[];
       };
-      return { recon: await readTools("recon"), worker: await readTools("recon-worker") };
+      return {
+        recon: await readTools("recon"),
+        worker: await readTools("recon-worker"),
+        author: await readTools("rfc-author"),
+      };
     };
 
     const current = await build("current");
-    for (const tools of [current.recon, current.worker]) {
+    for (const tools of [current.recon, current.worker, current.author]) {
       assert.ok(tools.includes("SendMessage"));
       assert.equal(tools.includes("communication"), false);
       assert.equal(new Set(tools).size, tools.length);
@@ -61,18 +65,27 @@ void test("Claude investigators can communicate without giving workers delegatio
     for (const tool of ["Agent", "TaskStop"]) {
       assert.ok(current.recon.includes(tool));
       assert.equal(current.worker.includes(tool), false);
+      assert.equal(current.author.includes(tool), false);
+    }
+    for (const tool of ["Edit", "Write", "MultiEdit"]) {
+      assert.ok(current.author.includes(tool));
+    }
+    for (const tool of ["Edit", "MultiEdit"]) {
+      assert.equal(current.recon.includes(tool), false);
+      assert.equal(current.worker.includes(tool), false);
     }
 
     // Updating canonical agents must also work with a consumer's older config.
     delete config.toolGroups.communication;
     const legacy = await build("legacy");
-    for (const tools of [legacy.recon, legacy.worker]) {
+    for (const tools of [legacy.recon, legacy.worker, legacy.author]) {
       assert.equal(tools.includes("communication"), false);
       assert.equal(tools.includes("SendMessage"), false);
       assert.ok(tools.includes("Read"));
     }
     assert.ok(legacy.recon.includes("Agent"));
     assert.equal(legacy.worker.includes("Agent"), false);
+    assert.equal(legacy.author.includes("Agent"), false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
