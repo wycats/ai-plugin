@@ -62,14 +62,17 @@ void test("Antigravity package preserves canonical prose and resolves links afte
     for (const { resource, outputPath } of plan.resources.filter(({ resource }) => resource.activation)) {
       const { data } = parseResourceFrontmatter(await readFile(outputPath, "utf8"));
       assert.equal(data["disable-model-invocation"], resource.activation?.invocation === "explicit");
+      assert.equal(data["disable-slash-command"], !resource.activation?.userInvocable);
       assert.equal(data["user-invocable"], undefined);
       assert.equal(data.invocation, undefined);
     }
     const manifest = JSON.parse(await readFile(join(output, "plugin.json"), "utf8")) as { name: string };
     assert.equal(manifest.name, "wycats");
     const capabilities = JSON.parse(await readFile(join(output, "projection-capabilities.json"), "utf8")) as {
+      activation: { hiddenSkillVisibility: string };
       defaultToolMapping: { available: string[] };
     };
+    assert.equal(capabilities.activation.hiddenSkillVisibility, "disable-slash-command");
     assert.ok(capabilities.defaultToolMapping.available.includes("file editing"));
     await assert.rejects(readFile(join(output, "hooks/hooks.json")), { code: "ENOENT" });
     await assert.rejects(readFile(join(output, "scripts/persistent-context-hook.mjs")), { code: "ENOENT" });
@@ -170,7 +173,10 @@ void test("explicit skills retain their selection boundary in the native envelop
     const loaded = await loadCanonicalComposition(root, await discoverResourceFiles(root));
     assert.ok(loaded.composition);
     const plan = createProjectionPlan(loaded.composition, "antigravity", join(root, "output"));
-    assert.equal(plan.resources[0].skillMetadata?.frontmatter["disable-model-invocation"], true);
+    const frontmatter = plan.resources[0].skillMetadata?.frontmatter;
+    assert.ok(frontmatter);
+    assert.equal(frontmatter["disable-model-invocation"], true);
+    assert.equal(frontmatter["disable-slash-command"], false);
     assert.equal(plan.resources[0].exposure, "public");
   } finally { await rm(root, { recursive: true, force: true }); }
 });
