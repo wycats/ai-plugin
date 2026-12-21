@@ -120,7 +120,7 @@ function projectCodexContextHook(): Partial<Record<string, HookGroup[]>> {
     statusMessage: "Load Building together guidance",
     command: `node -e "import(require('node:url').pathToFileURL(require('node:path').join(process.env.PLUGIN_ROOT, 'scripts/persistent-context-hook.mjs')).href)"`,
     timeout: 10,
-    additionalContextLimit: 16000,
+    additionalContextLimit: 24000,
   };
 
   return {

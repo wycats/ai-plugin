@@ -40,9 +40,11 @@ void test("Antigravity package preserves canonical prose and resolves links afte
       }
     }
     assert.ok(links > 100);
-    const rule = plan.resources.find(({ resource }) => resource.persistentContext);
-    assert.ok(rule);
-    assert.equal(parseResourceFrontmatter(await readFile(rule.outputPath, "utf8")).data.trigger, "always_on");
+    const rules = plan.resources.filter(({ resource }) => resource.persistentContext);
+    assert.ok(rules.length >= 2);
+    for (const rule of rules) {
+      assert.equal(parseResourceFrontmatter(await readFile(rule.outputPath, "utf8")).data.trigger, "always_on");
+    }
     for (const name of ["recon", "recon-worker", "editorial-reader", "rfc-author"]) {
       const { data } = parseResourceFrontmatter(await readFile(join(output, "agents", `${name}.md`), "utf8"));
       assert.equal(data.name, name);
