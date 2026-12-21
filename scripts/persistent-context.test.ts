@@ -56,7 +56,7 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         const handler = entry.hooks?.[0];
         assert.ok(handler);
         assert.equal(handler.statusMessage, "Load Building together guidance");
-        assert.equal(handler.additionalContextLimit, 16000);
+        assert.equal(handler.additionalContextLimit, 24000);
         const lifecycle = new RegExp(entry.matcher ?? ".*");
         for (const source of ["startup", "clear", "compact"]) assert.ok(lifecycle.test(source));
         for (const source of ["resume", "fork"]) assert.equal(lifecycle.test(source), false);
@@ -77,26 +77,34 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         assert.equal(output.hookSpecificOutput.hookEventName, "SessionStart");
         context = output.hookSpecificOutput.additionalContext;
       }
-      const sourcePath = join(ROOT, "instructions/building-together.instructions.md");
-      const source = parseResourceFrontmatter(await readFile(sourcePath, "utf8")).body;
       const canonical = await loadCanonicalComposition(ROOT, await discoverResourceFiles(ROOT));
       assert.ok(canonical.composition);
+      const persistentResources = canonical.composition.resources.filter(resource => resource.persistentContext);
+      assert.ok(persistentResources.length >= 2);
       const resourceMap = JSON.parse(await readFile(join(installed, "projection-resources.json"), "utf8")) as {
         resources: Array<{ canonicalSource: string; generatedSource: string }>;
       };
       const destinations = new Map(resourceMap.resources.map(entry => [resolve(ROOT, entry.canonicalSource), resolve(installed, entry.generatedSource)]));
       // Reconstruct the expected prose directly from canonical link identities,
       // independently of the loader's generated chunks.
-      let expected = source;
-      for (const link of parseCompositionLinks(source).links.reverse()) {
-        const destination = destinations.get(resolve(dirname(sourcePath), link.destination));
-        assert.ok(destination);
-        await readFile(destination);
-        const angleDelimited = source[link.destinationStart - 1] === "<";
-        const start = link.destinationStart - (angleDelimited ? 1 : 0);
-        const end = link.destinationEnd + (angleDelimited ? 1 : 0);
-        expected = expected.slice(0, start) + `<${destination.replaceAll("\\", "/")}>` + expected.slice(end);
+      const expectedBodies: string[] = [];
+      const rawBodies = new Map<string, string>();
+      for (const resource of persistentResources) {
+        const source = parseResourceFrontmatter(await readFile(resource.sourcePath, "utf8")).body;
+        rawBodies.set(resource.name, source);
+        let rewritten = source;
+        for (const link of parseCompositionLinks(source).links.reverse()) {
+          const destination = destinations.get(resolve(dirname(resource.sourcePath), link.destination));
+          assert.ok(destination);
+          await readFile(destination);
+          const angleDelimited = source[link.destinationStart - 1] === "<";
+          const start = link.destinationStart - (angleDelimited ? 1 : 0);
+          const end = link.destinationEnd + (angleDelimited ? 1 : 0);
+          rewritten = rewritten.slice(0, start) + `<${destination.replaceAll("\\", "/")}>` + rewritten.slice(end);
+        }
+        expectedBodies.push(rewritten);
       }
+      const expected = expectedBodies.join("\n\n");
       assert.equal(context, expected);
       if (target === "claude-code") {
         const setupCommand = await readFile(join(installed, "skills/setup-guidance/SKILL.md"), "utf8");
@@ -193,13 +201,17 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         assert.equal(await readFile(claudePath, "utf8"), original + userAddition);
         await assert.rejects(exec(process.execPath, [join(installed, "scripts/claude-guidance.mjs"), "install"]), /--project/);
       }
-      assert.ok(context.endsWith(source.slice(source.indexOf("## Further reading"))));
+      const storySource = rawBodies.get("building-together");
+      assert.ok(storySource);
+      assert.ok(context.includes(storySource.slice(storySource.indexOf("## Further reading"))));
       assert.equal(context.includes(ROOT), false);
       assert.equal(context.includes("composition:load"), false);
-      const projectedPath = destinations.get(sourcePath);
-      assert.ok(projectedPath);
-      assert.equal(await readFile(projectedPath, "utf8"), projectCompositionLinks(
-        await readFile(sourcePath, "utf8"), sourcePath, projectedPath, canonical.composition, destinations));
+      for (const resource of persistentResources) {
+        const projectedPath = destinations.get(resource.sourcePath);
+        assert.ok(projectedPath);
+        assert.equal(await readFile(projectedPath, "utf8"), projectCompositionLinks(
+          await readFile(resource.sourcePath, "utf8"), resource.sourcePath, projectedPath, canonical.composition, destinations));
+      }
     } finally {
       await rm(temporary, { recursive: true, force: true });
     }

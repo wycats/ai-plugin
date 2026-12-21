@@ -24,7 +24,9 @@ absolute Markdown links. Installation paths with spaces remain usable.
 Those targets collect every selected persistent instruction into one payload, in
 resource order. A shared renderer resolves its links and returns the complete
 prose. Adding or renaming an instruction requires no document-specific adapter
-change. Building together is currently the collection's only member.
+change. The collection currently contains
+[Building together](../instructions/building-together.instructions.md) and
+[Operational guardrails](../instructions/operational-guardrails.instructions.md).
 
 The projection plan selects those resources and their delivery mechanism.
 Persistent packaging produces the payload and runtime files. Hook projection
@@ -70,7 +72,7 @@ Provider-hosted sessions inside VS Code have their own contracts. A file being
 present in a package does not establish that a particular host delivered it.
 
 Codex's default hook-output threshold can spill a long document to a file. This
-hook sets `additionalContextLimit: 16000` and rejects an expanded payload over
+hook sets `additionalContextLimit: 24000` and rejects an expanded payload over
 48 KB with an error. The full prose is intended to reach the model. A runtime
 error, disabled hook, or pending trust review means that delivery has failed.
 
