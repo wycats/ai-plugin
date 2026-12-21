@@ -189,6 +189,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./skills/workflows/release-verification/SKILL.md",
+      "generatedSource": "./skills/release-verification/SKILL.md",
+      "identity": "skill:release-verification",
+      "exposure": "public"
+    },
+    {
       "canonicalSource": "./skills/workflows/rfc-flow/SKILL.md",
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "identity": "skill:rfc-flow",
@@ -234,6 +240,12 @@
       "canonicalSource": "./instructions/environment.instructions.md",
       "generatedSource": "./com.github.copilot/rules/environment.instructions.md",
       "identity": "instruction:environment",
+      "exposure": "private"
+    },
+    {
+      "canonicalSource": "./instructions/operational-guardrails.instructions.md",
+      "generatedSource": "./instructions/operational-guardrails.instructions.md",
+      "identity": "instruction:operational-guardrails",
       "exposure": "private"
     }
   ]

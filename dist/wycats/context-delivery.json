@@ -326,6 +326,12 @@
       ]
     },
     {
+      "source": "skill:release-verification",
+      "generatedSource": "./skills/release-verification/SKILL.md",
+      "activity": [],
+      "edges": []
+    },
+    {
       "source": "skill:rfc-flow",
       "generatedSource": "./skills/rfc-flow/SKILL.md",
       "activity": [
@@ -394,6 +400,12 @@
     {
       "source": "instruction:environment",
       "generatedSource": "./com.github.copilot/rules/environment.instructions.md",
+      "activity": [],
+      "edges": []
+    },
+    {
+      "source": "instruction:operational-guardrails",
+      "generatedSource": "./instructions/operational-guardrails.instructions.md",
       "activity": [],
       "edges": []
     }

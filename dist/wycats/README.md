@@ -205,6 +205,10 @@ change what they thought they wanted to say.
 - **`/recon`**: investigate a question through code, documents, history, or other
   evidence. Discoveries can change the explanation and which question would
   best help the caller proceed.
+- **`/release-verification`**: confirm release scope and authorization, verify
+  the distributed artifact across supported platforms and upgrade paths, and
+  poll the install source until the published version is reachable before
+  sharing install commands.
 
 ### Design and proposal writing
 
@@ -233,7 +237,7 @@ chat.
 
 ### Hooks and instructions
 
-Hooks enforce mechanical constraints that don't require judgment: blocking `npm` in a pnpm environment, blocking `tsx` when Node runs TypeScript natively. The VS Code environment instruction supplies development conventions for matching files. A generated session-start hook delivers Building together in Codex and VS Code Local sessions. Claude Code loads the full story through an [explicit project import](docs/setup.md#claude-code-persistent-guidance); see [delivery and limits](docs/persistent-guidance.md).
+Hooks enforce mechanical constraints that don't require judgment: blocking `npm` in a pnpm environment, blocking `tsx` when Node runs TypeScript natively. The VS Code environment instruction supplies development conventions for matching files. A generated session-start hook delivers persistent instructions (`Building together` and `Operational guardrails`) in Codex and VS Code Local sessions. Claude Code loads the persistent guidance through an [explicit project import](docs/setup.md#claude-code-persistent-guidance); see [delivery and limits](docs/persistent-guidance.md).
 
 A tool-call logging hook records every tool invocation as JSONL, providing an audit trail of what the agent actually did.
 

@@ -1,7 +1,8 @@
 ---
 name: grill
 description: Use when pressure-testing, interviewing through, or grilling an
-  idea, plan, RFC, draft, PR, or existing design (including when routed from a
+  idea, plan, RFC, draft, PR, or existing design, or untangling an active
+  decision on the table into meaningful questions (including when routed from a
   host interview command such as /grill-me or plan-mode questioning). Grounds in
   observable state first, surfaces load-bearing tensions with adaptive posture,
   asks high-leverage questions one at a time, and stops at the load-bearing
@@ -45,6 +46,13 @@ before locking them into choices.
 ```
 
 ## Ground and surface what is at stake
+
+When invoked bare mid-conversation (such as `/grill` with no extra prompt) —
+especially right after proposing options, listing tangled follow-ups, or asking
+a question — treat the active decision or cluster already on the table as the
+subject and move straight into grounding and Question 1 instead of asking what
+to grill. Only ask for a subject when the conversation has no live topic or
+choice to examine.
 
 Before asking the user anything, inspect what tools can already establish: the
 codebase, its existing design paradigms (capability models, type conventions,
