@@ -12,7 +12,8 @@ differently, even when they offer similar editing interfaces.
 Every push to `main` publishes a self-contained Antigravity plugin snapshot to
 the `antigravity-plugin` branch. Install or update on macOS, Linux, or Windows
 with one command (no local checkout or build step required; requires `git` on
-`PATH`, plus Node.js/`npx` if using the bundled `glade-board` MCP server):
+`PATH`, plus `glade-board` on `PATH` if using the bundled `glade-board` MCP
+server):
 
 ```sh
 agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
@@ -97,10 +98,11 @@ Our `vscode` target configures Copilot. Antigravity uses a separate agent host:
 | Installation | Local plugin-location setting or published package | `agy plugin install`, shared global plugin directory |
 
 The default package bundles `glade-board` in `mcp_config.json` (running
-`npx -y @gladeai/glade-board mcp` with `GLADE_ORIGIN_HOST: "antigravity"`). It
-requires Node.js/`npx` at runtime and reads any machine-local Board
-configuration; if you want a package without MCP servers, build locally with
-`"mcpServers": {}` in a local config.
+`glade-board mcp` with `GLADE_ORIGIN_HOST: "antigravity"`). It invokes the
+managed `glade-board` launcher on `PATH` (installed by `glade-board setup` and
+kept current by `glade-board update` / `fleet update`) and reads any
+machine-local Board configuration; if you want a package without MCP servers,
+build locally with `"mcpServers": {}` in a local config.
 
 The default tool mappings cover file reading/search, file editing, shell
 commands, delegation, and messages. Subagents like `recon-worker` and

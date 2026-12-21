@@ -14,14 +14,16 @@ export const AGENT_PLUGINS_MCP_SCHEMA =
 
 /**
  * Default portable stdio MCP configuration for Board-mediated cross-agent
- * delegation (`glade-board mcp`). Relies on `glade-board` being installed on
- * PATH (or overridden via `mcpServers` in build config); keeps `targets.toml`
- * and Board SQLite state strictly outside replaceable plugin directories.
+ * delegation (`glade-board mcp`). Invokes the managed `glade-board` launcher on
+ * PATH directly (rather than `npx`, which can keep an older package pinned in
+ * `~/.npm/_npx`) so `glade-board update` and `fleet update` take effect
+ * automatically; keeps `targets.toml` and Board SQLite state strictly outside
+ * replaceable plugin directories. Override via `mcpServers` in build config.
  */
 export const DEFAULT_BOARD_MCP_SERVERS: McpServersMap = {
   "glade-board": {
-    command: "npx",
-    args: ["-y", "@gladeai/glade-board", "mcp"],
+    command: "glade-board",
+    args: ["mcp"],
   },
 };
 
