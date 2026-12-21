@@ -108,8 +108,10 @@ void test("antigravity publication ships a root plugin package and replaces only
     const originalManifest = await readFile(join(built, "plugin.json"), "utf8");
     assert.equal(gitOutput(root, ["--git-dir", remote, "show", `${first}:plugin.json`]), originalManifest.trim());
     const mcpConfig = JSON.parse(gitOutput(root, ["--git-dir", remote, "show", `${first}:mcp_config.json`])) as {
-      mcpServers: { "glade-board": { env: { GLADE_ORIGIN_HOST: string } } };
+      mcpServers: { "glade-board": { command: string; args: string[]; env: { GLADE_ORIGIN_HOST: string } } };
     };
+    assert.equal(mcpConfig.mcpServers["glade-board"].command, "glade-board");
+    assert.deepEqual(mcpConfig.mcpServers["glade-board"].args, ["mcp"]);
     assert.equal(mcpConfig.mcpServers["glade-board"].env.GLADE_ORIGIN_HOST, "antigravity");
     const publishedReadme = gitOutput(root, ["--git-dir", remote, "show", `${first}:README.md`]);
     assert.match(

@@ -18,8 +18,8 @@ void test("projects glade-board stdio MCP config with per-host GLADE_ORIGIN_HOST
     assert.deepEqual(agyJson, {
       mcpServers: {
         "glade-board": {
-          command: "npx",
-          args: ["-y", "@gladeai/glade-board", "mcp"],
+          command: "glade-board",
+          args: ["mcp"],
           env: { GLADE_ORIGIN_HOST: "antigravity" },
         },
       },
@@ -31,8 +31,8 @@ void test("projects glade-board stdio MCP config with per-host GLADE_ORIGIN_HOST
     assert.deepEqual(codexJson, {
       mcpServers: {
         "glade-board": {
-          command: "npx",
-          args: ["-y", "@gladeai/glade-board", "mcp"],
+          command: "glade-board",
+          args: ["mcp"],
           env: { GLADE_ORIGIN_HOST: "codex" },
         },
       },
@@ -44,8 +44,8 @@ void test("projects glade-board stdio MCP config with per-host GLADE_ORIGIN_HOST
     assert.deepEqual(claudeJson, {
       mcpServers: {
         "glade-board": {
-          command: "npx",
-          args: ["-y", "@gladeai/glade-board", "mcp"],
+          command: "glade-board",
+          args: ["mcp"],
           env: { GLADE_ORIGIN_HOST: "claude-code" },
         },
       },
@@ -59,8 +59,8 @@ void test("projects glade-board stdio MCP config with per-host GLADE_ORIGIN_HOST
       mcpServers: {
         "glade-board": {
           type: "stdio",
-          command: "npx",
-          args: ["-y", "@gladeai/glade-board", "mcp"],
+          command: "glade-board",
+          args: ["mcp"],
           env: { GLADE_ORIGIN_HOST: "vscode" },
         },
       },
