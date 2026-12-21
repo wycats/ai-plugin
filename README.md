@@ -3,6 +3,10 @@
 Reusable instructions for investigation, implementation, review, and writing in
 VS Code Copilot, Claude Code, Codex, Antigravity, and Pi.
 
+Read the Building together reading edition at
+[ai.wycats.dev](https://ai.wycats.dev/) for the essay, linked stances and
+workflows, and a guide to trying the plugin.
+
 ## What this is
 
 This plugin gives your coding agent workflows for tasks such as investigating a
@@ -76,7 +80,8 @@ host receives it and the current delivery limits.
 
 The foundational documents develop the working model and writing principles.
 Supporting documents describe the package contracts and setup, continuity
-across PER cycles, and a proposal for curated subsets that awaits direction.
+across PER cycles, the reading edition, and a proposal for curated subsets
+that awaits direction.
 
 - [FOUNDATIONS.md](https://github.com/wycats/ai-plugin/blob/main/FOUNDATIONS.md) — the working model: probability landscapes, stances, information boundaries, generation and evaluation, and selection across timescales.
 - [QUALITY.md](https://github.com/wycats/ai-plugin/blob/main/QUALITY.md) — practical principles for writing and reviewing skills, agents, instructions, and hooks.
@@ -85,6 +90,7 @@ across PER cycles, and a proposal for curated subsets that awaits direction.
 - [docs/curated-upstream-subset-consumption.md](https://github.com/wycats/ai-plugin/blob/main/docs/curated-upstream-subset-consumption.md) — host-neutral downstream selection, dependency closure, provenance, and honest projection across every supported target.
 - [docs/per-arc.md](https://github.com/wycats/ai-plugin/blob/main/docs/per-arc.md) — what a later PER cycle needs from earlier ones: the direction, evidence, and unresolved questions.
 - [docs/setup.md](https://github.com/wycats/ai-plugin/blob/main/docs/setup.md) — configuration, local registration, and build setup details.
+- [site/README.md](https://github.com/wycats/ai-plugin/blob/main/site/README.md) — the reading edition at [ai.wycats.dev](https://ai.wycats.dev/): static site build, editorial conventions, and deployment.
 
 ## Stances
 
