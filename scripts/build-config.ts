@@ -29,11 +29,38 @@ const toolGroupsSchema = z.object({
 }).catchall(toolGroup)
   .describe("Named groups of tool identifiers. Agent source files reference group names, and the build expands them to concrete tool lists. Names that don't match a group key pass through as literals, except communication, which contributes no tools when omitted.");
 
-const mcpServerSchema = z.strictObject({
+const antigravityServerOptionsSchema = z.strictObject({
+  tools: z.record(z.string(), z.strictObject({
+    eager: z.boolean().optional().describe("Expose this tool eagerly in Antigravity's top-level tool schema."),
+  })).optional().describe("Per-tool Antigravity registration overrides."),
+});
+
+const codexServerOptionsSchema = z.strictObject({
+  envVars: z.array(z.string()).optional().describe("Environment variables forwarded into the Codex MCP server process."),
+  startupTimeoutSec: z.number().int().positive().optional().describe("Startup timeout in seconds for Codex."),
+  enabled: z.boolean().optional().describe("Whether this server is enabled in Codex."),
+});
+
+const mcpStdioServerSchema = z.strictObject({
+  type: z.literal("stdio").optional().describe("Transport type (defaults to stdio)."),
   command: z.string().min(1).describe("Executable name on PATH or launcher command for the stdio MCP server."),
   args: z.array(z.string()).optional().describe("Command arguments passed to the stdio MCP server."),
   env: z.record(z.string(), z.string()).optional().describe("Optional environment variables for the MCP server process."),
+  cwd: z.string().min(1).optional().describe("Optional working directory for the stdio MCP server."),
+  originEnv: z.string().optional().describe("Environment variable stamped with the target host identifier (e.g. GLADE_ORIGIN_HOST). Set to empty string to disable implicit stamping."),
+  antigravity: antigravityServerOptionsSchema.optional().describe("Antigravity-specific MCP server options."),
+  codex: codexServerOptionsSchema.optional().describe("Codex-specific MCP server options."),
 });
+
+const mcpHttpServerSchema = z.strictObject({
+  type: z.literal("http").describe("Streamable HTTP MCP server transport."),
+  url: z.url().describe("HTTP(S) endpoint URL for the MCP server."),
+  headers: z.record(z.string(), z.string()).optional().describe("Optional HTTP request headers."),
+  antigravity: antigravityServerOptionsSchema.optional().describe("Antigravity-specific MCP server options."),
+  codex: codexServerOptionsSchema.optional().describe("Codex-specific MCP server options."),
+});
+
+const mcpServerSchema = z.union([mcpStdioServerSchema, mcpHttpServerSchema]);
 
 export const buildConfigSchema = z.strictObject({
   $schema: z.string().optional().describe("Path to this schema file. Enables editor validation and autocomplete."),

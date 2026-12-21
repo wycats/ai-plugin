@@ -6,6 +6,7 @@ import test from "node:test";
 import {
   AGENT_PLUGINS_MCP_SCHEMA,
   DEFAULT_BOARD_MCP_SERVERS,
+  formatCodexServerToml,
   writeHostMcpConfig,
 } from "./mcp-projection.ts";
 
@@ -112,6 +113,114 @@ void test("preserves explicit env overrides and stamps custom-named glade-board 
         },
       },
     });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+void test("supports declarative originEnv, HTTP servers, Antigravity tools, and Codex TOML", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-ext-"));
+  try {
+    await writeHostMcpConfig("antigravity", dir, {
+      "my-tool": {
+        command: "my-tool",
+        args: ["mcp"],
+        originEnv: "MY_TOOL_HOST",
+        antigravity: { tools: { inspect: { eager: true } } },
+      },
+      "remote-docs": {
+        type: "http",
+        url: "https://docs.example.com/mcp",
+      },
+    });
+    const agyJson = JSON.parse(
+      await readFile(join(dir, "mcp_config.json"), "utf8"),
+    ) as unknown;
+    assert.deepEqual(agyJson, {
+      mcpServers: {
+        "my-tool": {
+          command: "my-tool",
+          args: ["mcp"],
+          env: { MY_TOOL_HOST: "antigravity" },
+          tools: { inspect: { eager: true } },
+        },
+        "remote-docs": {
+          url: "https://docs.example.com/mcp",
+        },
+      },
+    });
+
+    const toml = formatCodexServerToml("my-tool", {
+      command: "/usr/local/bin/my-tool",
+      args: ["mcp"],
+      env: { MY_TOOL_HOST: "codex" },
+      codex: { startupTimeoutSec: 30, envVars: ["DEBUG"] },
+    });
+    assert.equal(
+      toml,
+      [
+        "[mcp_servers.my-tool]",
+        'command = "/usr/local/bin/my-tool"',
+        'args = ["mcp"]',
+        'env_vars = ["DEBUG"]',
+        "startup_timeout_sec = 30",
+        "",
+        "[mcp_servers.my-tool.env]",
+        'MY_TOOL_HOST = "codex"',
+        "",
+      ].join("\n"),
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+void test("codex plugin .mcp.json honors codex.enabled=false and rejects unsupported TOML-only codex options", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-codex-opts-"));
+  try {
+    const disabledOnly = await writeHostMcpConfig("codex", dir, {
+      disabled: {
+        command: "my-tool",
+        args: ["mcp"],
+        codex: { enabled: false },
+      },
+    });
+    assert.equal(disabledOnly, null);
+
+    const mixed = await writeHostMcpConfig("codex", dir, {
+      disabled: {
+        command: "disabled-tool",
+        codex: { enabled: false },
+      },
+      active: {
+        command: "active-tool",
+        args: ["mcp"],
+        codex: { enabled: true },
+      },
+    });
+    assert.equal(mixed, "./.mcp.json");
+    assert.deepEqual(
+      JSON.parse(await readFile(join(dir, ".mcp.json"), "utf8")),
+      {
+        mcpServers: {
+          active: {
+            command: "active-tool",
+            args: ["mcp"],
+          },
+        },
+      },
+    );
+
+    await assert.rejects(
+      () =>
+        writeHostMcpConfig("codex", dir, {
+          unsupported: {
+            command: "my-tool",
+            codex: { envVars: ["REQUIRED_TOKEN"], startupTimeoutSec: 90 },
+          },
+        }),
+      /Codex plugin \.mcp\.json does not support codex TOML options \(envVars, startupTimeoutSec\)/,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

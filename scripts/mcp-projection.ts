@@ -1,11 +1,42 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export interface McpServerConfig {
+export type McpHostTarget = "antigravity" | "claude-code" | "codex" | "vscode";
+
+export interface AntigravityToolSetting {
+  readonly eager?: boolean;
+}
+
+export interface AntigravityServerOptions {
+  readonly tools?: Readonly<Record<string, AntigravityToolSetting>>;
+}
+
+export interface CodexServerOptions {
+  readonly envVars?: readonly string[];
+  readonly startupTimeoutSec?: number;
+  readonly enabled?: boolean;
+}
+
+export interface McpStdioServerConfig {
+  readonly type?: "stdio";
   readonly command: string;
   readonly args?: readonly string[];
   readonly env?: Readonly<Record<string, string>>;
+  readonly cwd?: string;
+  readonly originEnv?: string;
+  readonly antigravity?: AntigravityServerOptions;
+  readonly codex?: CodexServerOptions;
 }
+
+export interface McpHttpServerConfig {
+  readonly type: "http";
+  readonly url: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly antigravity?: AntigravityServerOptions;
+  readonly codex?: CodexServerOptions;
+}
+
+export type McpServerConfig = McpStdioServerConfig | McpHttpServerConfig;
 
 export type McpServersMap = Readonly<Record<string, McpServerConfig>>;
 
@@ -24,22 +55,218 @@ export const DEFAULT_BOARD_MCP_SERVERS: McpServersMap = {
   "glade-board": {
     command: "glade-board",
     args: ["mcp"],
+    originEnv: "GLADE_ORIGIN_HOST",
   },
 };
 
-function formatMcpServersJson(servers: McpServersMap): string {
-  return JSON.stringify({ mcpServers: servers }, null, 2) + "\n";
+export function isHttpServerConfig(
+  cfg: McpServerConfig,
+): cfg is McpHttpServerConfig {
+  return cfg.type === "http";
+}
+
+function isLegacyGladeBoardServer(
+  name: string,
+  cfg: McpStdioServerConfig,
+): boolean {
+  if (name === "glade-board") return true;
+  if (cfg.command.includes("glade-board")) return true;
+  return cfg.args?.some((arg) => arg.includes("glade-board")) ?? false;
+}
+
+function resolveOriginEnvName(
+  name: string,
+  cfg: McpStdioServerConfig,
+): string | undefined {
+  if (cfg.originEnv !== undefined) {
+    return cfg.originEnv.length > 0 ? cfg.originEnv : undefined;
+  }
+  return isLegacyGladeBoardServer(name, cfg) ? "GLADE_ORIGIN_HOST" : undefined;
+}
+
+export function resolveServerForTarget(
+  target: McpHostTarget,
+  name: string,
+  cfg: McpServerConfig,
+): McpServerConfig {
+  if (isHttpServerConfig(cfg)) {
+    return cfg;
+  }
+
+  const originEnv = resolveOriginEnvName(name, cfg);
+  if (!originEnv) {
+    return cfg;
+  }
+
+  return {
+    ...cfg,
+    env: {
+      [originEnv]: target,
+      ...cfg.env,
+    },
+  };
+}
+
+export function formatAntigravityServerEntry(
+  cfg: McpServerConfig,
+): Record<string, unknown> {
+  const tools = cfg.antigravity?.tools;
+  if (isHttpServerConfig(cfg)) {
+    return {
+      url: cfg.url,
+      ...(cfg.headers ? { headers: { ...cfg.headers } } : {}),
+      ...(tools ? { tools } : {}),
+    };
+  }
+
+  return {
+    command: cfg.command,
+    ...(cfg.args ? { args: [...cfg.args] } : {}),
+    ...(cfg.env ? { env: { ...cfg.env } } : {}),
+    ...(cfg.cwd ? { cwd: cfg.cwd } : {}),
+    ...(tools ? { tools } : {}),
+  };
+}
+
+export function formatClaudeCodeServerEntry(
+  cfg: McpServerConfig,
+  options?: { readonly includeType?: boolean },
+): Record<string, unknown> {
+  if (isHttpServerConfig(cfg)) {
+    return {
+      type: "http",
+      url: cfg.url,
+      ...(cfg.headers ? { headers: { ...cfg.headers } } : {}),
+    };
+  }
+
+  return {
+    ...(options?.includeType ? { type: "stdio" } : {}),
+    command: cfg.command,
+    ...(cfg.args ? { args: [...cfg.args] } : {}),
+    ...(cfg.env ? { env: { ...cfg.env } } : {}),
+    ...(cfg.cwd ? { cwd: cfg.cwd } : {}),
+  };
+}
+
+export function formatVscodeServerEntry(
+  cfg: McpServerConfig,
+): Record<string, unknown> {
+  if (isHttpServerConfig(cfg)) {
+    return {
+      type: "http",
+      url: cfg.url,
+      ...(cfg.headers ? { headers: { ...cfg.headers } } : {}),
+    };
+  }
+
+  return {
+    type: "stdio",
+    command: cfg.command,
+    ...(cfg.args ? { args: [...cfg.args] } : {}),
+    ...(cfg.env ? { env: { ...cfg.env } } : {}),
+    ...(cfg.cwd ? { cwd: cfg.cwd } : {}),
+  };
+}
+
+const TOML_BARE_KEY_RE = /^[A-Za-z0-9_-]+$/;
+
+export function formatTomlKey(key: string): string {
+  return TOML_BARE_KEY_RE.test(key) ? key : JSON.stringify(key);
+}
+
+function formatTomlString(value: string): string {
+  return JSON.stringify(value);
+}
+
+function formatTomlStringArray(values: readonly string[]): string {
+  return `[${values.map((item) => formatTomlString(item)).join(", ")}]`;
+}
+
+export function formatCodexServerToml(
+  name: string,
+  cfg: McpServerConfig,
+): string {
+  const headerKey = formatTomlKey(name);
+  const lines: string[] = [`[mcp_servers.${headerKey}]`];
+
+  if (isHttpServerConfig(cfg)) {
+    lines.push(`url = ${formatTomlString(cfg.url)}`);
+  } else {
+    lines.push(`command = ${formatTomlString(cfg.command)}`);
+    lines.push(`args = ${formatTomlStringArray(cfg.args ?? [])}`);
+    if (cfg.cwd) {
+      lines.push(`cwd = ${formatTomlString(cfg.cwd)}`);
+    }
+  }
+
+  if (cfg.codex?.envVars && cfg.codex.envVars.length > 0) {
+    lines.push(`env_vars = ${formatTomlStringArray(cfg.codex.envVars)}`);
+  }
+  if (cfg.codex?.startupTimeoutSec !== undefined) {
+    lines.push(`startup_timeout_sec = ${String(cfg.codex.startupTimeoutSec)}`);
+  }
+  if (cfg.codex?.enabled !== undefined) {
+    lines.push(`enabled = ${cfg.codex.enabled ? "true" : "false"}`);
+  }
+
+  if (!isHttpServerConfig(cfg) && cfg.env && Object.keys(cfg.env).length > 0) {
+    lines.push("");
+    lines.push(`[mcp_servers.${headerKey}.env]`);
+    for (const [envKey, envVal] of Object.entries(cfg.env)) {
+      lines.push(`${formatTomlKey(envKey)} = ${formatTomlString(envVal)}`);
+    }
+  }
+
+  if (isHttpServerConfig(cfg) && cfg.headers && Object.keys(cfg.headers).length > 0) {
+    lines.push("");
+    lines.push(`[mcp_servers.${headerKey}.http_headers]`);
+    for (const [headerName, headerVal] of Object.entries(cfg.headers)) {
+      lines.push(`${formatTomlKey(headerName)} = ${formatTomlString(headerVal)}`);
+    }
+  }
+
+  return lines.join("\n") + "\n";
+}
+
+function formatPluginMcpServersJson(
+  target: Exclude<McpHostTarget, "vscode">,
+  servers: McpServersMap,
+): string | null {
+  const formatted: Record<string, Record<string, unknown>> = {};
+  for (const [name, rawCfg] of Object.entries(servers)) {
+    const cfg = resolveServerForTarget(target, name, rawCfg);
+    if (target === "codex" && cfg.codex) {
+      const unsupported: string[] = [];
+      if (cfg.codex.envVars && cfg.codex.envVars.length > 0) {
+        unsupported.push("envVars");
+      }
+      if (cfg.codex.startupTimeoutSec !== undefined) {
+        unsupported.push("startupTimeoutSec");
+      }
+      if (unsupported.length > 0) {
+        throw new Error(
+          `Codex plugin .mcp.json does not support codex TOML options (${unsupported.join(", ")}) on server "${name}". Configure these options in ~/.codex/config.toml via mcp-sync instead.`,
+        );
+      }
+      if (cfg.codex.enabled === false) {
+        continue;
+      }
+    }
+    formatted[name] =
+      target === "antigravity"
+        ? formatAntigravityServerEntry(cfg)
+        : formatClaudeCodeServerEntry(cfg);
+  }
+  if (Object.keys(formatted).length === 0) return null;
+  return JSON.stringify({ mcpServers: formatted }, null, 2) + "\n";
 }
 
 function formatPortableAgentPluginsMcpJson(servers: McpServersMap): string {
   const portableServers: Record<string, Record<string, unknown>> = {};
-  for (const [name, cfg] of Object.entries(servers)) {
-    portableServers[name] = {
-      type: "stdio",
-      command: cfg.command,
-      ...(cfg.args ? { args: [...cfg.args] } : {}),
-      ...(cfg.env ? { env: { ...cfg.env } } : {}),
-    };
+  for (const [name, rawCfg] of Object.entries(servers)) {
+    const cfg = resolveServerForTarget("vscode", name, rawCfg);
+    portableServers[name] = formatVscodeServerEntry(cfg);
   }
   return (
     JSON.stringify(
@@ -51,35 +278,6 @@ function formatPortableAgentPluginsMcpJson(servers: McpServersMap): string {
       2,
     ) + "\n"
   );
-}
-
-export type McpHostTarget = "antigravity" | "claude-code" | "codex" | "vscode";
-
-function isGladeBoardServer(name: string, cfg: McpServerConfig): boolean {
-  if (name === "glade-board") return true;
-  if (cfg.command.includes("glade-board")) return true;
-  return cfg.args?.some((arg) => arg.includes("glade-board")) ?? false;
-}
-
-function resolveTargetMcpServers(
-  target: McpHostTarget,
-  servers: McpServersMap,
-): McpServersMap {
-  const resolved: Record<string, McpServerConfig> = {};
-  for (const [name, cfg] of Object.entries(servers)) {
-    if (!isGladeBoardServer(name, cfg)) {
-      resolved[name] = cfg;
-      continue;
-    }
-    resolved[name] = {
-      ...cfg,
-      env: {
-        GLADE_ORIGIN_HOST: target,
-        ...cfg.env,
-      },
-    };
-  }
-  return resolved;
 }
 
 /**
@@ -95,12 +293,16 @@ export async function writeHostMcpConfig(
   servers: McpServersMap,
 ): Promise<string | null> {
   if (Object.keys(servers).length === 0) return null;
-  const resolved = resolveTargetMcpServers(target, servers);
   if (target === "vscode") {
-    await writeFile(join(outDir, "mcp.json"), formatPortableAgentPluginsMcpJson(resolved));
+    await writeFile(
+      join(outDir, "mcp.json"),
+      formatPortableAgentPluginsMcpJson(servers),
+    );
     return "./mcp.json";
   }
   const filename = target === "antigravity" ? "mcp_config.json" : ".mcp.json";
-  await writeFile(join(outDir, filename), formatMcpServersJson(resolved));
+  const content = formatPluginMcpServersJson(target, servers);
+  if (content === null) return null;
+  await writeFile(join(outDir, filename), content);
   return `./${filename}`;
 }
