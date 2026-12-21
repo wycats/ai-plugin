@@ -166,35 +166,179 @@
         "type": "string"
       },
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "command": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Executable name on PATH or launcher command for the stdio MCP server."
-          },
-          "args": {
-            "description": "Command arguments passed to the stdio MCP server.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "env": {
-            "description": "Optional environment variables for the MCP server process.",
+        "anyOf": [
+          {
             "type": "object",
-            "propertyNames": {
-              "type": "string"
+            "properties": {
+              "type": {
+                "description": "Transport type (defaults to stdio).",
+                "type": "string",
+                "const": "stdio"
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Executable name on PATH or launcher command for the stdio MCP server."
+              },
+              "args": {
+                "description": "Command arguments passed to the stdio MCP server.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "env": {
+                "description": "Optional environment variables for the MCP server process.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "cwd": {
+                "description": "Optional working directory for the stdio MCP server.",
+                "type": "string",
+                "minLength": 1
+              },
+              "originEnv": {
+                "description": "Environment variable stamped with the target host identifier (e.g. GLADE_ORIGIN_HOST). Set to empty string to disable implicit stamping.",
+                "type": "string"
+              },
+              "antigravity": {
+                "description": "Antigravity-specific MCP server options.",
+                "type": "object",
+                "properties": {
+                  "tools": {
+                    "description": "Per-tool Antigravity registration overrides.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "eager": {
+                          "description": "Expose this tool eagerly in Antigravity's top-level tool schema.",
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "codex": {
+                "description": "Codex-specific MCP server options.",
+                "type": "object",
+                "properties": {
+                  "envVars": {
+                    "description": "Environment variables forwarded into the Codex MCP server process.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "startupTimeoutSec": {
+                    "description": "Startup timeout in seconds for Codex.",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "enabled": {
+                    "description": "Whether this server is enabled in Codex.",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
             },
-            "additionalProperties": {
-              "type": "string"
-            }
+            "required": [
+              "command"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "http",
+                "description": "Streamable HTTP MCP server transport."
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "HTTP(S) endpoint URL for the MCP server."
+              },
+              "headers": {
+                "description": "Optional HTTP request headers.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "antigravity": {
+                "description": "Antigravity-specific MCP server options.",
+                "type": "object",
+                "properties": {
+                  "tools": {
+                    "description": "Per-tool Antigravity registration overrides.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "eager": {
+                          "description": "Expose this tool eagerly in Antigravity's top-level tool schema.",
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "codex": {
+                "description": "Codex-specific MCP server options.",
+                "type": "object",
+                "properties": {
+                  "envVars": {
+                    "description": "Environment variables forwarded into the Codex MCP server process.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "startupTimeoutSec": {
+                    "description": "Startup timeout in seconds for Codex.",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "enabled": {
+                    "description": "Whether this server is enabled in Codex.",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "url"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "command"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "hookMatchers": {
