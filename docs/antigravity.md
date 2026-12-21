@@ -11,16 +11,47 @@ differently, even when they offer similar editing interfaces.
 
 Every push to `main` publishes a self-contained Antigravity plugin snapshot to
 the `antigravity-plugin` branch. Install or update on macOS, Linux, or Windows
-with one command:
+with one command (no local checkout or build step required; requires `git` on
+`PATH`, plus Node.js/`npx` if using the bundled `glade-board` MCP server):
 
 ```sh
 agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
 ```
 
+Include `/tree/antigravity-plugin`: passing the bare repository URL
+(`https://github.com/wycats/ai-plugin`) fetches canonical `main`, which fails
+Antigravity plugin validation.
+
 Antigravity stages the global installation under
-`~/.gemini/config/plugins/wycats/` (replacing any existing installation). Start
-a new conversation, then inspect **Plugins → Installed** or run
-`agy plugin list --json` to verify discovery.
+`~/.gemini/config/plugins/wycats/` (on Windows,
+`%USERPROFILE%\.gemini\config\plugins\wycats\`; the bundled CLI lives at
+`%USERPROFILE%\.gemini\bin\agy.exe`). Start a new conversation to load updated
+skills, native agents, and always-on rules, and reload Antigravity if
+`mcp_config.json` changed.
+
+To verify an install or update:
+
+- Inspect **Plugins → Installed** or run `agy plugin list --json` to confirm
+  discovery and component names.
+- Because `plugin.json` keeps `"version": "0.1.0"` across prose-only updates,
+  check the `Built from main commit ...` line in
+  `~/.gemini/config/plugins/wycats/README.md` to confirm which snapshot is
+  installed.
+
+**What is overwritten vs. not synced:**
+
+- Re-running `agy plugin install` replaces `~/.gemini/config/plugins/wycats/`
+  wholesale, overwriting any custom local-config build
+  (`config.antigravity.local.json`) back to the published defaults.
+- Machine-local customizations outside the plugin directory — such as user rules
+  (`~/.gemini/config/rules/grill.md`), personal skills
+  (`~/.gemini/config/skills/`), and external `glade-board` state
+  (`targets.toml` / Board database) — are not synced by this branch.
+
+**Windows note:** Direct `agy plugin install` bypasses
+`pnpm install:antigravity`'s retry loop. If Windows reports a transient file
+lock (`EPERM`, `EACCES`, or `Access is denied`) while replacing the plugin
+directory, close open Antigravity windows and re-run the install command.
 
 ### From a local checkout
 
@@ -60,9 +91,16 @@ Our `vscode` target configures Copilot. Antigravity uses a separate agent host:
 | Skills | Shared `SKILL.md` format | Same prose and supporting files, with Antigravity activation metadata |
 | Agent roles | Copilot names, tool IDs, and model strings | Native agents with `mainAgent`/`subagent`, model tiers, and explicit tool mappings |
 | Building together | Generated SessionStart hook | Native `always_on` rule |
+| MCP servers | Configured `mcpServers` (default `glade-board` with `GLADE_ORIGIN_HOST=vscode`) | `mcp_config.json` (default `glade-board` with `GLADE_ORIGIN_HOST=antigravity`) |
 | Other instructions | Copilot instruction files | Omitted in this initial target |
 | Authored policy/observer hooks | Included through the Copilot hook envelope | Omitted pending event and tool-envelope qualification |
 | Installation | Local plugin-location setting or published package | `agy plugin install`, shared global plugin directory |
+
+The default package bundles `glade-board` in `mcp_config.json` (running
+`npx -y @gladeai/glade-board mcp` with `GLADE_ORIGIN_HOST: "antigravity"`). It
+requires Node.js/`npx` at runtime and reads any machine-local Board
+configuration; if you want a package without MCP servers, build locally with
+`"mcpServers": {}` in a local config.
 
 The default tool mappings cover file reading/search, file editing, shell
 commands, delegation, and messages. Subagents like `recon-worker` and

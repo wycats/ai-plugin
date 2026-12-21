@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
+import { formatAntigravityReadme } from "./antigravity-projection.ts";
 import { gitOutput, publishGeneratedOutput } from "./publish-generated.ts";
 
 export const ANTIGRAVITY_PUBLICATION_BRANCH = "antigravity-plugin";
@@ -28,8 +29,16 @@ interface AntigravityManifest {
   displayName?: string;
 }
 
+export interface PublishAntigravityOptions {
+  sourceCommit?: string;
+}
+
 /** Accepts a built package; tests publish exclusively to disposable local remotes. */
-export async function publishAntigravityOutput(output: string, remote: string): Promise<string> {
+export async function publishAntigravityOutput(
+  output: string,
+  remote: string,
+  options?: PublishAntigravityOptions,
+): Promise<string> {
   const manifest = JSON.parse(await readFile(join(output, "plugin.json"), "utf8")) as AntigravityManifest;
   const { name, version, description } = manifest;
   if (!name || !version || !description) {
@@ -39,16 +48,25 @@ export async function publishAntigravityOutput(output: string, remote: string): 
   for (const path of REQUIRED_PATHS) {
     await access(join(output, path));
   }
+  JSON.parse(await readFile(join(output, "mcp_config.json"), "utf8"));
+  const sourceCommit = options?.sourceCommit?.trim() || undefined;
+  const message = sourceCommit
+    ? `Update Antigravity plugin (${version} @ ${sourceCommit})`
+    : `Update Antigravity plugin (${version})`;
 
   return publishGeneratedOutput({
     remote,
     branch: ANTIGRAVITY_PUBLICATION_BRANCH,
-    message: `Update Antigravity plugin (${version})`,
+    message,
     prepare: async (stage) => {
       await cp(output, stage, { recursive: true });
       await writeFile(
         join(stage, "README.md"),
-        `# ${displayName}\n\nGenerated from the canonical resources in [wycats/ai-plugin](https://github.com/wycats/ai-plugin) for Antigravity.\n\nInstall or update on macOS, Linux, or Windows:\n\n\`\`\`sh\nagy plugin install https://github.com/wycats/ai-plugin/tree/${ANTIGRAVITY_PUBLICATION_BRANCH}\n\`\`\`\n\nStart a new Antigravity conversation to use the updated plugin. This package includes skills, native agents, always-on rules, and MCP configuration. See \`projection-capabilities.json\` for qualified behavior and omissions.\n\nThis branch is generated; edit canonical resources on \`main\`. Full guide: https://github.com/wycats/ai-plugin/blob/main/docs/antigravity.md\n`,
+        formatAntigravityReadme({
+          displayName,
+          publishedBranch: ANTIGRAVITY_PUBLICATION_BRANCH,
+          sourceCommit,
+        }),
       );
       for (const path of REQUIRED_PATHS) {
         await access(join(stage, path));
@@ -78,7 +96,8 @@ async function main(): Promise<void> {
       { cwd: ROOT, stdio: "inherit" },
     );
     const remote = gitOutput(ROOT, ["remote", "get-url", "origin"]);
-    const head = await publishAntigravityOutput(output, remote);
+    const sourceCommit = gitOutput(ROOT, ["rev-parse", "--short", "HEAD"]);
+    const head = await publishAntigravityOutput(output, remote, { sourceCommit });
     console.log(`\nPublished Antigravity plugin to ${ANTIGRAVITY_PUBLICATION_BRANCH}: ${head}`);
     console.log("\nInstall or update on any machine:");
     console.log(`  agy plugin install https://github.com/wycats/ai-plugin/tree/${ANTIGRAVITY_PUBLICATION_BRANCH}`);
