@@ -13,6 +13,7 @@
     "install-local": "node scripts/install-local.ts",
     "launch-claude": "node scripts/launch-claude.ts",
     "package-codex": "node scripts/package-codex.ts",
+    "publish-antigravity": "node scripts/publish-antigravity.ts",
     "publish-cc": "node scripts/publish-cc.ts",
     "publish-codex": "node scripts/publish-codex.ts",
     "publish-pi": "node scripts/publish-pi.ts",

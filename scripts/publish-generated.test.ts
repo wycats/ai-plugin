@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { gitOutput, publishGeneratedOutput } from "./publish-generated.ts";
+import { publishAntigravityOutput } from "./publish-antigravity.ts";
 import { publishClaudeCodeOutput } from "./publish-cc.ts";
 import { publishCodexOutput } from "./publish-codex.ts";
 
@@ -90,3 +91,40 @@ for (const target of ["claude-code", "codex"] as const) {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 }
+
+void test("antigravity publication ships a root plugin package and replaces only its generated ref", async () => {
+  const root = await mkdtemp(join(tmpdir(), "antigravity-publication-"));
+  const built = join(root, "built");
+  const remote = join(root, "remote.git");
+  try {
+    gitOutput(root, ["init", "--bare", remote]);
+    execFileSync(
+      process.execPath,
+      ["scripts/build.ts", "--config", "config.antigravity.example.json", "--output", built],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+    const first = await publishAntigravityOutput(built, remote);
+    gitOutput(root, ["--git-dir", remote, "update-ref", "refs/heads/main", first]);
+    const originalManifest = await readFile(join(built, "plugin.json"), "utf8");
+    assert.equal(gitOutput(root, ["--git-dir", remote, "show", `${first}:plugin.json`]), originalManifest.trim());
+    const mcpConfig = JSON.parse(gitOutput(root, ["--git-dir", remote, "show", `${first}:mcp_config.json`])) as {
+      mcpServers: { "glade-board": { env: { GLADE_ORIGIN_HOST: string } } };
+    };
+    assert.equal(mcpConfig.mcpServers["glade-board"].env.GLADE_ORIGIN_HOST, "antigravity");
+    assert.match(
+      gitOutput(root, ["--git-dir", remote, "show", `${first}:README.md`]),
+      /agy plugin install https:\/\/github\.com\/wycats\/ai-plugin\/tree\/antigravity-plugin/,
+    );
+    await writeFile(join(built, "revision.txt"), "Updated\n");
+    const second = await publishAntigravityOutput(built, remote);
+    assert.notEqual(first, second);
+    assert.equal(gitOutput(root, ["--git-dir", remote, "rev-parse", "refs/heads/main"]), first);
+    assert.equal(gitOutput(root, ["--git-dir", remote, "rev-parse", "refs/heads/antigravity-plugin"]), second);
+    assert.equal(gitOutput(root, ["--git-dir", remote, "rev-list", "--count", second]), "1");
+    await rm(join(built, "mcp_config.json"));
+    await assert.rejects(publishAntigravityOutput(built, remote));
+    assert.equal(gitOutput(root, ["--git-dir", remote, "rev-parse", "refs/heads/antigravity-plugin"]), second);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

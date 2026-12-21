@@ -7,17 +7,31 @@ differently, even when they offer similar editing interfaces.
 
 ## Install and update
 
-From a checkout with dependencies installed:
+### From the published GitHub branch (no checkout required)
+
+Every push to `main` publishes a self-contained Antigravity plugin snapshot to
+the `antigravity-plugin` branch. Install or update on macOS, Linux, or Windows
+with one command:
+
+```sh
+agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
+```
+
+Antigravity stages the global installation under
+`~/.gemini/config/plugins/wycats/` (replacing any existing installation). Start
+a new conversation, then inspect **Plugins → Installed** or run
+`agy plugin list --json` to verify discovery.
+
+### From a local checkout
+
+When developing locally or using a custom model/tool config:
 
 ```sh
 pnpm install:antigravity
 ```
 
 This builds `out/antigravity/`, runs `agy plugin validate --strict`, and installs
-it with `agy plugin install`. Repeat after pulling source changes. Antigravity
-manages the global installation under `~/.gemini/config/plugins/wycats/`.
-Start a new conversation, then inspect **Customizations → Installed** or use
-`agy plugin list --json` to check discovery.
+it with `agy plugin install`. Repeat after local changes.
 
 The installer checks `--agy`, then `ANTIGRAVITY_CLI`, then the bundled executable
 in `~/.gemini/bin/`, and finally `agy` on PATH. Paths with spaces are supported.
@@ -33,8 +47,9 @@ To customize the model or tool mappings, copy `config.antigravity.example.json`
 to a local config. Model roles accept `inherit`, `flash_lite`, `flash`, `pro`, or
 `null` for the host default. The setup wizard also offers Antigravity.
 
-Updates are explicit, through the install command. This target does not yet
-publish an Antigravity marketplace release or run an automatic updater.
+Updates remain explicit (re-run `agy plugin install ...` or
+`pnpm install:antigravity`); Antigravity does not auto-poll GitHub branches in
+the background.
 
 ## What differs from VS Code
 

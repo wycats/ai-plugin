@@ -233,9 +233,22 @@ A tool-call logging hook records every tool invocation as JSONL, providing an au
 
 ## Setup
 
-Choose the route for the application where you work. Codex can install the
-published package directly. The [local build](#build-locally) below lets you
-configure the plugin for your environment or work on its resources.
+Choose the route for the application where you work. Antigravity and Codex can
+install the published package directly. The [local build](#build-locally) below
+lets you configure the plugin for your environment or work on its resources.
+
+### Install in Antigravity
+
+Install or update directly from the published `antigravity-plugin` branch (no
+local checkout or Node installation required):
+
+```sh
+agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
+```
+
+Start a new Antigravity conversation afterward so it loads the updated plugin.
+See [Antigravity](docs/antigravity.md) for local builds, custom model/tool
+mappings, and opt-in `/grill-me` routing.
 
 ### Install in Codex
 
