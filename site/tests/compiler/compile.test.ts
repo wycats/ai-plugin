@@ -11,7 +11,7 @@ import { vercelConfig } from '../../compiler/deployment.ts';
 import { resolveGuide } from '../../compiler/guide.ts';
 import { markPhrase } from '../../compiler/marginalia.ts';
 import { questions } from '../../compiler/questions.ts';
-import { addReading, createManifest, storySource } from '../../compiler/routes.ts';
+import { addReading, createManifest, isReadingSource, storySource } from '../../compiler/routes.ts';
 import type { CompiledPage } from '../../compiler/types.ts';
 import compat from '../fixtures/legacy-redirects.json' with { type: 'json' };
 
@@ -155,11 +155,16 @@ test('all compiled articles resolve through the generated deployment rules', asy
 
 test('new readings get stable slugs without recycling a published redirect', () => {
   const manifest = createManifest();
+  expect(isReadingSource('skills/stances/new-one/SKILL.md')).toBe(true);
+  expect(isReadingSource('skills/workflows/recon/SKILL.md')).toBe(true);
+  expect(isReadingSource('agents/editorial-reader.agent.md')).toBe(false);
+  expect(isReadingSource('docs/setup.md')).toBe(false);
   expect(addReading(manifest, 'skills/stances/new-one/SKILL.md')).toMatchObject({
     publicUrl: '/readings/new-one', legacyRedirects: [],
   });
   expect(addReading(manifest, 'skills/workflows/recon/SKILL.md').legacyRedirects).toEqual(['/reference-8.html']);
   expect(() => addReading(manifest, 'skills/workflows/new-one/SKILL.md')).toThrow(/collision/);
+  expect(() => addReading(manifest, 'agents/editorial-reader.agent.md')).toThrow(/Invalid reading source path/);
 });
 
 test('the annotation preserves whitespace and requires one literal match', () => {
@@ -197,6 +202,60 @@ test('a new first link preserves hashes, existing redirects and reading arrival 
     expect(next.manifest.byUrl.get('/readings/recon')?.legacyRedirects).toEqual(['/reference-8.html']);
     fs.writeFileSync(skill, 'Intro before title.\n\n# New one');
     expect(() => compileBook({ repoDir })).toThrow(/must open with its title/);
+  });
+});
+
+test('non-reading repository links from readings rewrite to GitHub without entering the book', () => {
+  withSources(repoDir => {
+    const agent = path.join(repoDir, 'agents/editorial-reader.agent.md');
+    fs.mkdirSync(path.dirname(agent), { recursive: true });
+    fs.writeFileSync(agent, '---\nname: editorial-reader\ndescription: Reader\n---\nNo H1 heading here.\n');
+    const story = path.join(repoDir, book.pages[0].route.sourcePath);
+    fs.writeFileSync(story, fs.readFileSync(story, 'utf8').replace('As we build',
+      '[As we build](../skills/workflows/release-check/SKILL.md "composition:reference")'));
+    const workflow = path.join(repoDir, 'skills/workflows/release-check/SKILL.md');
+    fs.mkdirSync(path.dirname(workflow), { recursive: true });
+    fs.writeFileSync(workflow, [
+      '---',
+      'name: release-check',
+      'description: Verify a release.',
+      'metadata:',
+      '  wycats.kind: workflow',
+      '---',
+      '# Release Check',
+      '',
+      'Consult [Editorial Reader](../../../agents/editorial-reader.agent.md "composition:reference"),',
+      '[Setup](../../../docs/setup.md#install-in-codex), and',
+      '[Secondary](../secondary-flow/SKILL.md "composition:reference").',
+    ].join('\n'));
+    const secondary = path.join(repoDir, 'skills/workflows/secondary-flow/SKILL.md');
+    fs.mkdirSync(path.dirname(secondary), { recursive: true });
+    fs.writeFileSync(secondary, [
+      '---',
+      'name: secondary-flow',
+      'description: Supporting workflow.',
+      'metadata:',
+      '  wycats.kind: workflow',
+      '---',
+      '# Secondary Flow',
+      '',
+      'Supporting steps.',
+    ].join('\n'));
+
+    const next = compileBook({ repoDir });
+    expect(next.manifest.bySource.has('agents/editorial-reader.agent.md')).toBe(false);
+    expect(next.manifest.bySource.has('docs/setup.md')).toBe(false);
+    expect(next.manifest.byUrl.has('/readings/agents')).toBe(false);
+    expect(next.manifest.bySource.has('skills/workflows/release-check/SKILL.md')).toBe(true);
+    expect(next.manifest.bySource.has('skills/workflows/secondary-flow/SKILL.md')).toBe(true);
+
+    const rendered = article(next.pages.find(p => p.route.publicUrl === '/readings/release-check')!);
+    expect(rendered).toContain('href="https://github.com/wycats/ai-plugin/blob/main/agents/editorial-reader.agent.md"');
+    expect(rendered).toContain('href="https://github.com/wycats/ai-plugin/blob/main/docs/setup.md#install-in-codex"');
+    expect(rendered).not.toContain('title="composition:reference"');
+    expect(rendered).toContain('href="/readings/secondary-flow" title="secondary-flow"');
+    const secondaryEntry = next.indexGroups.flatMap(g => g.entries).find(e => e.publicUrl === '/readings/secondary-flow');
+    expect(secondaryEntry?.see).toEqual([{ href: '/readings/release-check', label: 'Release Check' }]);
   });
 });
 

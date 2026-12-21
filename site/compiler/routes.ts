@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type { RouteEntry, RouteManifest } from './types.ts';
 
 export const storySource = 'instructions/building-together.instructions.md';
@@ -46,10 +45,18 @@ export function addEditorial(manifest: RouteManifest) {
   register(manifest, tryingSource, 'editorial', 'trying');
 }
 
+const readingSourcePattern = /^skills\/(?:stances|workflows)\/([a-z0-9][a-z0-9-]*)\/SKILL\.md$/;
+
+/** Only canonical stances and workflows become reading pages in the book.
+ * Agents, operational rules, and repository docs stay external repository links. */
+export function isReadingSource(sourcePath: string): boolean {
+  return readingSourcePattern.test(sourcePath);
+}
+
 export function addReading(manifest: RouteManifest, sourcePath: string) {
-  const slug = path.posix.basename(path.posix.dirname(sourcePath));
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new Error(`Invalid reading slug for ${sourcePath}`);
-  return register(manifest, sourcePath, 'reading', slug);
+  const match = readingSourcePattern.exec(sourcePath);
+  if (!match) throw new Error(`Invalid reading source path for ${sourcePath}`);
+  return register(manifest, sourcePath, 'reading', match[1]);
 }
 
 function register(manifest: RouteManifest, sourcePath: string, role: RouteEntry['role'], slug: string) {
