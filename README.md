@@ -233,9 +233,25 @@ A tool-call logging hook records every tool invocation as JSONL, providing an au
 
 ## Setup
 
-Choose the route for the application where you work. Codex can install the
-published package directly. The [local build](#build-locally) below lets you
-configure the plugin for your environment or work on its resources.
+Choose the route for the application where you work. Antigravity and Codex can
+install the published package directly. The [local build](#build-locally) below
+lets you configure the plugin for your environment or work on its resources.
+
+### Install in Antigravity
+
+Install or update directly from the published `antigravity-plugin` branch (no
+local checkout or build step required; requires `git` on `PATH`, plus
+Node.js/`npx` for the bundled `glade-board` MCP server):
+
+```sh
+agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
+```
+
+Include `/tree/antigravity-plugin` (the bare repository URL points at `main`
+and is not an installable Antigravity plugin). Start a new Antigravity
+conversation afterward so it loads updated skills, agents, and rules. See
+[Antigravity](docs/antigravity.md) for local builds, custom model/tool mappings,
+Windows notes, and opt-in `/grill-me` routing.
 
 ### Install in Codex
 
@@ -267,7 +283,7 @@ pnpm install
 pnpm run setup
 ```
 
-The interactive setup wizard asks which platform (VS Code, Claude Code, or Codex) and model provider you use, writes a `config.json`, builds the plugin, and, for VS Code, asks whether to register Stable, Insiders, a custom settings path, or skip registration. Reload the selected VS Code channel and you're done.
+The interactive setup wizard asks which platform (VS Code, Claude Code, Codex, or Antigravity) and model provider you use, writes a `config.json`, builds the plugin, and, for VS Code, asks whether to register Stable, Insiders, a custom settings path, or skip registration. Reload the selected VS Code channel and you're done.
 
 Requires `chat.plugins.enabled: true` (agent plugins are preview).
 
@@ -338,7 +354,7 @@ writes runtime projections to `out/wycats/` for VS Code,
 | VS Code     | Agents, workflow skills, hidden stances, instructions, and hooks |
 | Claude Code | Agents, workflow skills, stances materialized as hidden skills, and hooks |
 | Codex       | Workflow skills and stances, plus the persistent-context hook; agents are packaged as reference material |
-| Antigravity | Workflow skills and stances, native agents, and always-on persistent rules; authored policy hooks omitted |
+| Antigravity | Workflow skills and stances, native agents, always-on persistent rules, and MCP configuration; authored policy hooks omitted |
 | Pi          | Public Recon workflow, private canonical stances, and the `wycats-recon` pi-subagents profile |
 
 The first Pi package is intentionally bounded to Recon. Its delegated profile
@@ -357,7 +373,9 @@ are reported rather than silently substituted.
 
 ### Antigravity installation and updates
 
-With Antigravity installed, build and install directly from this checkout:
+For the published package without a local checkout, use
+[Install in Antigravity](#install-in-antigravity). With Antigravity installed
+and a local checkout, build and install directly from this repo:
 
 ```sh
 pnpm install:antigravity
