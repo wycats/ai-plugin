@@ -1,9 +1,12 @@
 import { existsSync } from "node:fs";
 import {
   chmod,
+  lstat,
   mkdir,
   readdir,
   readFile,
+  readlink,
+  realpath,
   rename,
   stat,
   unlink,
@@ -588,6 +591,7 @@ export function patchVscodeJsonc(
 interface TomlBlock {
   readonly serverName: string | null;
   readonly isMcpSection: boolean;
+  readonly headerKeys: readonly string[] | null;
   readonly text: string;
 }
 
@@ -620,15 +624,13 @@ function decodeTomlBasicString(rawQuoted: string): string | null {
   }
 }
 
-function parseTomlTableHeader(line: string): ParsedTomlHeader | null {
-  let i = 0;
-  while (isTomlWhitespace(line[i])) i += 1;
-  if (line[i] !== "[") return null;
-
-  const isArray = line[i + 1] === "[";
-  i += isArray ? 2 : 1;
-
+function parseTomlDottedKeysAt(
+  line: string,
+  startIndex: number,
+): { readonly keys: readonly string[]; readonly nextIndex: number } | null {
+  let i = startIndex;
   const keys: string[] = [];
+
   for (;;) {
     while (i < line.length && isTomlWhitespace(line[i])) i += 1;
     if (i >= line.length) return null;
@@ -662,13 +664,13 @@ function parseTomlTableHeader(line: string): ParsedTomlHeader | null {
       i = end + 1;
     } else if (isTomlBareKeyChar(ch)) {
       const start = i;
-      while (isTomlBareKeyChar(line[i])) i += 1;
+      while (i < line.length && isTomlBareKeyChar(line[i])) i += 1;
       keys.push(line.slice(start, i));
     } else {
       return null;
     }
 
-    while (isTomlWhitespace(line[i])) i += 1;
+    while (i < line.length && isTomlWhitespace(line[i])) i += 1;
     if (line[i] === ".") {
       i += 1;
       continue;
@@ -676,7 +678,32 @@ function parseTomlTableHeader(line: string): ParsedTomlHeader | null {
     break;
   }
 
-  if (keys.length === 0) return null;
+  return keys.length > 0 ? { keys, nextIndex: i } : null;
+}
+
+function parseTomlAssignmentKeys(line: string): readonly string[] | null {
+  let i = 0;
+  while (i < line.length && isTomlWhitespace(line[i])) i += 1;
+  if (i >= line.length || line[i] === "#" || line[i] === "[") return null;
+  const parsed = parseTomlDottedKeysAt(line, i);
+  if (!parsed) return null;
+  let next = parsed.nextIndex;
+  while (next < line.length && isTomlWhitespace(line[next])) next += 1;
+  if (line[next] !== "=") return null;
+  return parsed.keys;
+}
+
+function parseTomlTableHeader(line: string): ParsedTomlHeader | null {
+  let i = 0;
+  while (i < line.length && isTomlWhitespace(line[i])) i += 1;
+  if (line[i] !== "[") return null;
+
+  const isArray = line[i + 1] === "[";
+  i += isArray ? 2 : 1;
+
+  const parsed = parseTomlDottedKeysAt(line, i);
+  if (!parsed) return null;
+  i = parsed.nextIndex;
 
   if (isArray) {
     if (line[i] !== "]" || line[i + 1] !== "]") return null;
@@ -686,12 +713,12 @@ function parseTomlTableHeader(line: string): ParsedTomlHeader | null {
     i += 1;
   }
 
-  while (isTomlWhitespace(line[i])) i += 1;
+  while (i < line.length && isTomlWhitespace(line[i])) i += 1;
   if (i < line.length && line[i] !== "#") return null;
 
   return {
     kind: isArray ? "array" : "table",
-    keys,
+    keys: parsed.keys,
   };
 }
 
@@ -794,6 +821,7 @@ function splitTomlBlocks(content: string): TomlBlock[] {
   let currentLines: string[] = [];
   let currentServer: string | null = null;
   let currentIsMcp = false;
+  let currentHeaderKeys: readonly string[] | null = null;
   let multilineState: TomlMultilineState = null;
 
   const flush = (): void => {
@@ -801,6 +829,7 @@ function splitTomlBlocks(content: string): TomlBlock[] {
     blocks.push({
       serverName: currentServer,
       isMcpSection: currentIsMcp,
+      headerKeys: currentHeaderKeys,
       text: currentLines.join("\n"),
     });
   };
@@ -813,6 +842,7 @@ function splitTomlBlocks(content: string): TomlBlock[] {
       currentLines = [line];
       currentServer = serverName;
       currentIsMcp = serverName !== null;
+      currentHeaderKeys = header.kind === "table" ? header.keys : null;
     } else {
       currentLines.push(line);
       multilineState = advanceTomlMultilineState(line, multilineState);
@@ -820,6 +850,50 @@ function splitTomlBlocks(content: string): TomlBlock[] {
   }
   flush();
   return blocks;
+}
+
+function findInlineMcpServerDeclarations(blocks: readonly TomlBlock[]): {
+  readonly inlineRootTable: boolean;
+  readonly servers: ReadonlySet<string>;
+} {
+  let inlineRootTable = false;
+  const servers = new Set<string>();
+
+  for (let blockIdx = 0; blockIdx < blocks.length; blockIdx += 1) {
+    const block = blocks[blockIdx];
+    const isRootBlock = blockIdx === 0 && block.headerKeys === null;
+    const isMcpSuperTable =
+      block.headerKeys !== null &&
+      block.headerKeys.length === 1 &&
+      block.headerKeys[0] === "mcp_servers";
+
+    if (!isRootBlock && !isMcpSuperTable) continue;
+
+    let multilineState: TomlMultilineState = null;
+    const blockLines = block.text.split(/\r?\n/);
+    const startLine = isMcpSuperTable ? 1 : 0;
+
+    for (let i = startLine; i < blockLines.length; i += 1) {
+      const line = blockLines[i] ?? "";
+      if (multilineState === null) {
+        const keys = parseTomlAssignmentKeys(line);
+        if (keys) {
+          if (isRootBlock && keys[0] === "mcp_servers") {
+            if (keys.length === 1) {
+              inlineRootTable = true;
+            } else if (keys.length >= 2) {
+              servers.add(keys[1]);
+            }
+          } else if (isMcpSuperTable && keys.length >= 1) {
+            servers.add(keys[0]);
+          }
+        }
+      }
+      multilineState = advanceTomlMultilineState(line, multilineState);
+    }
+  }
+
+  return { inlineRootTable, servers };
 }
 
 function normalizeTomlSection(text: string): string {
@@ -833,6 +907,24 @@ export function patchCodexToml(
 ): HostPatchResult {
   const baseText = currentText ?? "";
   const blocks = baseText.length > 0 ? splitTomlBlocks(baseText) : [];
+
+  const inlineDecls = findInlineMcpServerDeclarations(blocks);
+  const managedNames = new Set([
+    ...Object.keys(desiredServers),
+    ...previouslyOwned,
+  ]);
+  if (inlineDecls.inlineRootTable && managedNames.size > 0) {
+    throw new Error(
+      'Codex config.toml defines "mcp_servers" as an inline table; convert it to [mcp_servers.<name>] tables before running mcp-sync.',
+    );
+  }
+  for (const name of managedNames) {
+    if (inlineDecls.servers.has(name)) {
+      throw new Error(
+        `Codex config.toml defines MCP server "${name}" using inline or dotted-key syntax; convert it to a [mcp_servers.${name}] table before running mcp-sync.`,
+      );
+    }
+  }
 
   const existingByServer = new Map<string, string[]>();
   for (const block of blocks) {
@@ -1069,11 +1161,38 @@ export async function planWorkstationSync(
 let atomicWriteCounter = 0;
 
 async function writeFileAtomic(filePath: string, content: string): Promise<void> {
-  await mkdir(dirname(filePath), { recursive: true });
+  let targetPath = filePath;
   let mode = 0o600;
   try {
-    const existing = await stat(filePath);
-    mode = existing.mode & 0o777;
+    const linkStat = await lstat(filePath);
+    if (linkStat.isSymbolicLink()) {
+      try {
+        targetPath = await realpath(filePath);
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          "code" in err &&
+          (err as NodeJS.ErrnoException).code === "ENOENT"
+        ) {
+          const rawTarget = await readlink(filePath);
+          targetPath = resolve(dirname(filePath), rawTarget);
+        } else {
+          throw err;
+        }
+      }
+    }
+    try {
+      const existing = await stat(targetPath);
+      mode = existing.mode & 0o777;
+    } catch (err) {
+      if (
+        !(err instanceof Error) ||
+        !("code" in err) ||
+        (err as NodeJS.ErrnoException).code !== "ENOENT"
+      ) {
+        throw err;
+      }
+    }
   } catch (err) {
     if (
       !(err instanceof Error) ||
@@ -1084,14 +1203,15 @@ async function writeFileAtomic(filePath: string, content: string): Promise<void>
     }
   }
 
+  await mkdir(dirname(targetPath), { recursive: true });
   atomicWriteCounter += 1;
-  const tmpPath = `${filePath}.tmp-${String(process.pid)}-${String(Date.now())}-${String(atomicWriteCounter)}`;
+  const tmpPath = `${targetPath}.tmp-${String(process.pid)}-${String(Date.now())}-${String(atomicWriteCounter)}`;
   try {
     await writeFile(tmpPath, content, { encoding: "utf8", mode });
     if (process.platform !== "win32") {
       await chmod(tmpPath, mode);
     }
-    await rename(tmpPath, filePath);
+    await rename(tmpPath, targetPath);
   } catch (err) {
     try {
       await unlink(tmpPath);

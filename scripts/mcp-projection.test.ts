@@ -174,3 +174,54 @@ void test("supports declarative originEnv, HTTP servers, Antigravity tools, and 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+void test("codex plugin .mcp.json honors codex.enabled=false and rejects unsupported TOML-only codex options", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-codex-opts-"));
+  try {
+    const disabledOnly = await writeHostMcpConfig("codex", dir, {
+      disabled: {
+        command: "my-tool",
+        args: ["mcp"],
+        codex: { enabled: false },
+      },
+    });
+    assert.equal(disabledOnly, null);
+
+    const mixed = await writeHostMcpConfig("codex", dir, {
+      disabled: {
+        command: "disabled-tool",
+        codex: { enabled: false },
+      },
+      active: {
+        command: "active-tool",
+        args: ["mcp"],
+        codex: { enabled: true },
+      },
+    });
+    assert.equal(mixed, "./.mcp.json");
+    assert.deepEqual(
+      JSON.parse(await readFile(join(dir, ".mcp.json"), "utf8")),
+      {
+        mcpServers: {
+          active: {
+            command: "active-tool",
+            args: ["mcp"],
+          },
+        },
+      },
+    );
+
+    await assert.rejects(
+      () =>
+        writeHostMcpConfig("codex", dir, {
+          unsupported: {
+            command: "my-tool",
+            codex: { envVars: ["REQUIRED_TOKEN"], startupTimeoutSec: 90 },
+          },
+        }),
+      /Codex plugin \.mcp\.json does not support codex TOML options \(envVars, startupTimeoutSec\)/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import {
   chmod,
+  lstat,
   mkdir,
   mkdtemp,
   readFile,
   rm,
   stat,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -675,6 +677,102 @@ void test(
       assert.equal(existingStat.mode & 0o777, 0o600);
       assert.equal(createdStat.mode & 0o777, 0o600);
       assert.equal(stateStat.mode & 0o777, 0o600);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+void test("patchCodexToml rejects inline or dotted-key mcp_servers definitions that would duplicate tables", () => {
+  assert.throws(
+    () =>
+      patchCodexToml(
+        ['[mcp_servers]', 'locald = { command = "/old/locald" }', ""].join("\n"),
+        { locald: { command: "/bin/locald", args: ["mcp"] } },
+        [],
+      ),
+    /defines MCP server "locald" using inline or dotted-key syntax/,
+  );
+
+  assert.throws(
+    () =>
+      patchCodexToml(
+        ['mcp_servers.locald.command = "/old/locald"', ""].join("\n"),
+        { locald: { command: "/bin/locald", args: ["mcp"] } },
+        [],
+      ),
+    /defines MCP server "locald" using inline or dotted-key syntax/,
+  );
+
+  assert.throws(
+    () =>
+      patchCodexToml(
+        ['mcp_servers = { locald = { command = "/old/locald" } }', ""].join(
+          "\n",
+        ),
+        { locald: { command: "/bin/locald", args: ["mcp"] } },
+        [],
+      ),
+    /defines "mcp_servers" as an inline table/,
+  );
+});
+
+void test(
+  "applyWorkstationSync preserves symlinks by atomically replacing the symlink target",
+  { skip: process.platform === "win32" },
+  async () => {
+    const root = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-sync-symlink-"));
+    try {
+      const dotfilesDir = join(root, "dotfiles");
+      await mkdir(dotfilesDir, { recursive: true });
+      const targetPath = join(dotfilesDir, "mcp_config.json");
+      const symlinkPath = join(root, "mcp_config.json");
+      const statePath = join(root, "managed-state.json");
+
+      await writeFile(
+        targetPath,
+        JSON.stringify({ mcpServers: {} }, null, 2) + "\n",
+        { encoding: "utf8", mode: 0o600 },
+      );
+      await chmod(targetPath, 0o600);
+      await symlink(targetPath, symlinkPath);
+
+      const catalog: WorkstationCatalog = {
+        schemaVersion: 1,
+        servers: {
+          locald: {
+            command: "/bin/locald",
+            args: ["mcp"],
+            targets: ["antigravity"],
+          },
+        },
+      };
+      const machine: MachineOverlay = {
+        schemaVersion: 1,
+        hosts: {
+          antigravity: { configPath: symlinkPath },
+          "claude-code": { enabled: false },
+          codex: { enabled: false },
+          vscode: { enabled: false },
+        },
+      };
+
+      const plans = await planWorkstationSync(catalog, machine, {
+        schemaVersion: 1,
+        hosts: {},
+      });
+      await applyWorkstationSync(plans, statePath);
+
+      const linkInfo = await lstat(symlinkPath);
+      assert.equal(linkInfo.isSymbolicLink(), true);
+
+      const targetContent = JSON.parse(
+        await readFile(targetPath, "utf8"),
+      ) as { mcpServers: { locald?: { command: string } } };
+      assert.equal(targetContent.mcpServers.locald?.command, "/bin/locald");
+
+      const targetStat = await stat(targetPath);
+      assert.equal(targetStat.mode & 0o777, 0o600);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

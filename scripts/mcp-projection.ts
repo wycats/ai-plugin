@@ -232,15 +232,33 @@ export function formatCodexServerToml(
 function formatPluginMcpServersJson(
   target: Exclude<McpHostTarget, "vscode">,
   servers: McpServersMap,
-): string {
+): string | null {
   const formatted: Record<string, Record<string, unknown>> = {};
   for (const [name, rawCfg] of Object.entries(servers)) {
     const cfg = resolveServerForTarget(target, name, rawCfg);
+    if (target === "codex" && cfg.codex) {
+      const unsupported: string[] = [];
+      if (cfg.codex.envVars && cfg.codex.envVars.length > 0) {
+        unsupported.push("envVars");
+      }
+      if (cfg.codex.startupTimeoutSec !== undefined) {
+        unsupported.push("startupTimeoutSec");
+      }
+      if (unsupported.length > 0) {
+        throw new Error(
+          `Codex plugin .mcp.json does not support codex TOML options (${unsupported.join(", ")}) on server "${name}". Configure these options in ~/.codex/config.toml via mcp-sync instead.`,
+        );
+      }
+      if (cfg.codex.enabled === false) {
+        continue;
+      }
+    }
     formatted[name] =
       target === "antigravity"
         ? formatAntigravityServerEntry(cfg)
         : formatClaudeCodeServerEntry(cfg);
   }
+  if (Object.keys(formatted).length === 0) return null;
   return JSON.stringify({ mcpServers: formatted }, null, 2) + "\n";
 }
 
@@ -283,9 +301,8 @@ export async function writeHostMcpConfig(
     return "./mcp.json";
   }
   const filename = target === "antigravity" ? "mcp_config.json" : ".mcp.json";
-  await writeFile(
-    join(outDir, filename),
-    formatPluginMcpServersJson(target, servers),
-  );
+  const content = formatPluginMcpServersJson(target, servers);
+  if (content === null) return null;
+  await writeFile(join(outDir, filename), content);
   return `./${filename}`;
 }
