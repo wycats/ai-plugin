@@ -15,6 +15,9 @@ export function parseSkillActivation(
   if (Object.hasOwn(data, "disable-model-invocation")) {
     throw new Error("disable-model-invocation is adapter-owned; declare canonical invocation instead");
   }
+  if (Object.hasOwn(data, "disable-slash-command")) {
+    throw new Error("disable-slash-command is adapter-owned; declare canonical user-invocable instead");
+  }
   const userInvocable = Object.hasOwn(data, "user-invocable") ? data["user-invocable"] : true;
   const invocation = Object.hasOwn(data, "invocation") ? data.invocation : "contextual";
   if (typeof userInvocable !== "boolean") throw new Error("user-invocable must be a YAML boolean");
@@ -47,7 +50,7 @@ export function normalizeSkillSource(
   if (!isMapping(metadata) || !Object.values(metadata).every((value) => typeof value === "string")) {
     throw new Error("authoring metadata must be a string-to-string mapping");
   }
-  for (const field of ["user-invocable", "invocation", "disable-model-invocation"]) {
+  for (const field of ["user-invocable", "invocation", "disable-model-invocation", "disable-slash-command"]) {
     if (Object.hasOwn(data, field)) throw new Error(`${field} duplicates authoring metadata or is adapter-owned`);
   }
   const kind = metadata["wycats.kind"];

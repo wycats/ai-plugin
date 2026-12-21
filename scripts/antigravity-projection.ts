@@ -72,7 +72,7 @@ export async function writeAntigravityManifest(
     activation: {
       mechanism: "model-directed progressive disclosure",
       explicitOnly: "disable-model-invocation",
-      hiddenSkillVisibility: "not qualified; stances may appear as slash commands",
+      hiddenSkillVisibility: "disable-slash-command",
       automaticLinkedBodyPreloading: false,
     },
     agents: "native agents; mainAgent follows canonical user visibility; tools use configured mappings",

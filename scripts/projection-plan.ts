@@ -110,7 +110,10 @@ export function createProjectionPlan(
       try {
         const projected: Record<string, unknown> = { ...frontmatter, "user-invocable": resource.activation.userInvocable };
         delete projected.invocation;
-        if (target === ANTIGRAVITY_TARGET) delete projected["user-invocable"];
+        if (target === ANTIGRAVITY_TARGET) {
+          delete projected["user-invocable"];
+          projected["disable-slash-command"] = !resource.activation.userInvocable;
+        }
         if (target === CODEX_TARGET) {
           if (!/^skills\/[^/]+\/SKILL\.md$/.test(destination)) {
             throw new Error("Codex requires skill directories immediately under skills/");

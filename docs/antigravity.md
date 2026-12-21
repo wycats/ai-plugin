@@ -49,10 +49,12 @@ To verify an install or update:
   (`~/.gemini/config/skills/`), and external `glade-board` state
   (`targets.toml` / Board database) — are not synced by this branch.
 
-**Windows note:** Direct `agy plugin install` bypasses
-`pnpm install:antigravity`'s retry loop. If Windows reports a transient file
-lock (`EPERM`, `EACCES`, or `Access is denied`) while replacing the plugin
-directory, close open Antigravity windows and re-run the install command.
+**Windows note:** Direct `agy plugin install` replaces an existing installation
+by renaming `%USERPROFILE%\.gemini\config\plugins\wycats\` aside. On Windows,
+that rename fails with `Access is denied` (`EPERM`/`EACCES`) whenever
+Antigravity Desktop/IDE or the shared `agy server` holds a handle to the folder.
+Run `agy server stop` (and quit Antigravity if open), re-run
+`agy plugin install ...`, then `agy server start`.
 
 ### From a local checkout
 
@@ -112,10 +114,11 @@ memory, Exo, and dedicated GitHub/testing tools need separate mappings; shell
 commands remain available within host permissions. Agent definitions without an
 authored tool list use host defaults.
 
-Stances remain available for contextual discovery. Antigravity documents
-`disable-model-invocation` for explicit-only skills, but hiding individual
-skills from the slash-command menu is not qualified. We preserve that limitation
-in `projection-capabilities.json` rather than change when a stance applies.
+Stances remain available for contextual discovery while hidden from the `/`
+slash-command menu via Antigravity's native `disable-slash-command: true`
+frontmatter field (public workflows emit `disable-slash-command: false`).
+Explicit-only skills use `disable-model-invocation: true`. Both mappings are
+recorded in `projection-capabilities.json`.
 
 Links are rewritten to relative destinations in the generated package, so the
 package can move between build and install locations. Composition markers retain

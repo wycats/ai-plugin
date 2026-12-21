@@ -48,6 +48,7 @@ void test("activation defaults preserve contextual skills and reject ambiguous d
     { invocation: null }, { invocation: "automatic" },
     { "user-invocable": false, invocation: "explicit" },
     { "disable-model-invocation": false },
+    { "disable-slash-command": true },
   ]) assert.throws(() => parseSkillActivation(data, "workflow"));
   assert.throws(() => parseSkillActivation({}, "stance"), /stances must declare/);
   assert.throws(() => parseResourceFrontmatter(skill("duplicate", "invocation: explicit\ninvocation: contextual\n")), /unique/);
@@ -216,7 +217,7 @@ void test("metadata authoring has one owner for kind and activation while retain
   assert.equal(normalized.frontmatter["user-invocable"], true);
   assert.equal(normalized.frontmatter.invocation, "explicit");
   assert.equal(data.metadata["wycats.kind"], "workflow");
-  for (const field of ["user-invocable", "invocation", "disable-model-invocation"]) {
+  for (const field of ["user-invocable", "invocation", "disable-model-invocation", "disable-slash-command"]) {
     assert.throws(() => normalizeSkillSource({ ...data, [field]: false }), /duplicates|adapter-owned/);
   }
   for (const metadata of [

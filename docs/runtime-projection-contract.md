@@ -340,7 +340,9 @@ All locations in this table are relative to the projected `SKILL.md` directory.
 | Pi | `SKILL.md` frontmatter | `disable-model-invocation` | `false` | `true` |
 | Antigravity | `SKILL.md` frontmatter | `disable-model-invocation` | `false` | `true` |
 
-Antigravity omits `user-invocable` because hidden slash-command visibility is not qualified. Its capability report records this limitation.
+Antigravity omits `user-invocable` and maps it to its native `disable-slash-command`
+frontmatter boolean (`false` for public workflows, `true` for hidden stances and
+skills with `user-invocable: false`). Its capability report records this mapping.
 
 For reconstruction, the other frontmatter-based targets receive:
 
@@ -691,12 +693,14 @@ files. Composition links are resolved against those output addresses before
 writing metadata. Persistent delivery uses native rules, independently of the
 policy hooks omitted from this target.
 
-Explicit-only skills use `disable-model-invocation`. Per-skill hiding from the
-user menu is not qualified, so the build omits the unsupported visibility key
-and records the limitation. Agent visibility maps to `mainAgent`; all projected
-roles remain available as subagents. Models and tool groups use Antigravity
-mappings rather than Copilot identifiers. Agent skills and linked activity
-context remain model-directed reads, with no automatic preload claim.
+Explicit-only skills use `disable-model-invocation: true`. Canonical
+`user-invocable: false` (including constituent stances) maps to Antigravity's
+native `disable-slash-command: true`, keeping stances contextually discoverable
+without cluttering the `/` slash-command menu. Agent visibility maps to
+`mainAgent`; all projected roles remain available as subagents. Models and tool
+groups use Antigravity mappings rather than Copilot identifiers. Agent skills
+and linked activity context remain model-directed reads, with no automatic
+preload claim.
 
 See [Antigravity setup](antigravity.md) for installation, native documentation,
 and the distinction between package conformance and runtime qualification.
