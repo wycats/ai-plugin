@@ -257,9 +257,17 @@ local checkout or build step required; requires `git` on `PATH`, plus
 agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
 ```
 
+<!--
+  Revalidate Antigravity reload behavior against:
+  - https://antigravity.google/docs/customization-discovery/#when-changes-take-effect
+  - https://antigravity.google/docs/mcp/
+  - Antigravity's built-in `plugin` skill (`Step 4: Verify and hand back`)
+-->
 Include `/tree/antigravity-plugin` (the bare repository URL points at `main`
-and is not an installable Antigravity plugin). Start a new Antigravity
-conversation afterward so it loads updated skills, agents, and rules. See
+and is not an installable Antigravity plugin). Antigravity rereads rules and
+skills before each turn, so updates take effect on your next message (run
+`/skills reload` in Antigravity CLI to refresh its slash-command list, or
+restart the MCP server if `mcp_config.json` changed). See
 [Antigravity](docs/antigravity.md) for local builds, custom model/tool mappings,
 Windows notes, and opt-in `/grill-me` routing.
 
@@ -392,8 +400,10 @@ pnpm install:antigravity
 ```
 
 Run the same command after pulling source updates. It builds the native package,
-validates it with `agy`, and installs it globally. Start a new conversation to
-use the updated guidance. Use `pnpm build:antigravity` to build without installing.
+validates it with `agy`, and installs it globally. Updated rules and skills
+apply on your next message (run `/skills reload` in Antigravity CLI for updated
+slash commands, or restart the MCP server if `mcp_config.json` changed). Use
+`pnpm build:antigravity` to build without installing.
 See [Antigravity setup and host differences](docs/antigravity.md) for options and
 capability limits.
 

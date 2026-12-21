@@ -23,12 +23,25 @@ Include `/tree/antigravity-plugin`: passing the bare repository URL
 (`https://github.com/wycats/ai-plugin`) fetches canonical `main`, which fails
 Antigravity plugin validation.
 
+<!--
+  Revalidate Antigravity reload behavior against:
+  - https://antigravity.google/docs/customization-discovery/#when-changes-take-effect
+  - https://antigravity.google/docs/mcp/
+  - Antigravity's built-in `plugin` skill (`Step 4: Verify and hand back`)
+-->
 Antigravity stages the global installation under
 `~/.gemini/config/plugins/wycats/` (on Windows,
 `%USERPROFILE%\.gemini\config\plugins\wycats\`; the bundled CLI lives at
-`%USERPROFILE%\.gemini\bin\agy.exe`). Start a new conversation to load updated
-skills, native agents, and always-on rules, and reload Antigravity if
-`mcp_config.json` changed.
+`%USERPROFILE%\.gemini\bin\agy.exe`). Antigravity rereads rules and skills before
+each turn, so updates take effect on your next message without starting a new
+conversation:
+
+- In **Antigravity CLI**, run `/skills reload` to refresh the interactive
+  slash-command list mid-session.
+- If `mcp_config.json` changed, restart the server from **MCP Servers → ⋮ →
+  Restart** (App) or `/mcp` → **Restart** (CLI).
+- Only a brand-new plugin directory that hasn't been cached by the desktop UI
+  yet (or a remote session) needs a UI refresh/restart or new conversation.
 
 To verify an install or update:
 
