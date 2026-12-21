@@ -21,10 +21,13 @@ reading column holds canonical prose and nothing else.
 The edition is a static SvelteKit 3 + Svelte 5 + strict TypeScript workspace
 package (`@wycats/reading-site`) in `site/`.
 
-- `compiler/compile.ts` and `compiler/routes.ts` read canonical Markdown and
-  resolve every resource through a single route manifest: `/` for the essay,
-  `/trying` and `/style` for edition pages, and `/readings/<slug>` for each
-  linked stance or workflow. `compiler/deployment.ts` generates
+- `compiler/compile.ts` and `compiler/routes.ts` compile canonical Markdown in
+  three passes: discovery builds a frozen route manifest (`/` for the essay,
+  `/readings/<slug>` for reachable canonical stances and workflows, and
+  `/trying` and `/style` for edition pages, while leaving agents, operational
+  rules, and repository docs as validated GitHub links), rendering converts each
+  route purely against that manifest, and assembly resolves questions,
+  marginalia, and the index. `compiler/deployment.ts` generates
   `out/reading-site/vercel.json` with permanent 308 redirects from the earlier
   `*.html` addresses (`/index.html`, `/trying.html`, `/style.html`, and
   `/reference-1.html` through `/reference-21.html`) while keeping query strings

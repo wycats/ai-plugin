@@ -7,10 +7,10 @@ import { resolveGuide } from './guide.ts';
 import { composeIllustrations } from './illustrations.ts';
 import { annotation, marginalNote } from './marginalia.ts';
 import { questions } from './questions.ts';
-import { addEditorial, addReading, createManifest, styleSource, tryingSource } from './routes.ts';
+import { addEditorial, addReading, createManifest, isReadingSource, styleSource, tryingSource } from './routes.ts';
 import type {
   CompiledEdition, CompiledPage, IndexEntry, IndexGroup, PassageMeta,
-  QuestionEntrance, RouteEntry, SectionHeading,
+  QuestionEntrance, RouteEntry, RouteManifest, SectionHeading,
 } from './types.ts';
 
 const headingId = (text: string) => text.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ +/g, '-');
@@ -69,115 +69,158 @@ function describe(page: Rendered, essay: string) {
   return `${gloss(page) || essay} ${label ? `A ${label}` : 'A reading'} from the wycats plugin, read alongside Building together.`;
 }
 
-export function compileBook({ repoDir = path.resolve(import.meta.dirname, '../..') }: { repoDir?: string } = {}): CompiledEdition {
-  const read = (source: string) => fs.readFileSync(path.join(repoDir, source), 'utf8');
+function githubBlobUrl(target: string, fragment: string) {
+  return repositoryUrl + '/blob/main/' + target.split('/').map(encodeURIComponent).join('/') + fragment;
+}
+
+interface LocalDocumentLink {
+  rel: string;
+  target: string;
+  hash: string | undefined;
+  fragment: string;
+}
+
+function resolveLocalDocumentLink(sourcePath: string, href: string, repoDir: string): LocalDocumentLink | null {
+  if (/^(?:[a-z]+:|#|\/\/)/i.test(href)) return null;
+  const [rel, hash] = href.split('#');
+  const target = path.posix.join(path.posix.dirname(sourcePath), decodeURIComponent(rel));
+  if (!target.endsWith('.md')) return null;
+  if (target.startsWith('../') || target.includes('\\') || !fs.existsSync(path.join(repoDir, target))) {
+    throw new Error(`${sourcePath}: missing or invalid document ${rel}`);
+  }
+  return { rel, target, hash, fragment: hash ? '#' + hash : '' };
+}
+
+/** Pass 1: discover every reading reachable from the essay, then add the fixed
+ * editorial routes so rendering always runs against a frozen RouteManifest. */
+function discoverEdition(repoDir: string, read: (source: string) => string): RouteManifest {
   const manifest = createManifest();
-  const passages: Record<string, PassageMeta> = {};
-  const prose = new Map<string, { section: string; text: string; links: { href: string; text: string }[] }>();
-  const citations = new Map<string, string[]>();
-  const referrers = new Map<string, Set<string>>();
-  const annotated: string[] = [];
-
-  function cite(url: string, id: string) {
-    const ids = citations.get(url) ?? [];
-    ids.push(id);
-    citations.set(url, ids);
-  }
-
-  function render(route: RouteEntry): Rendered {
-    const { sourcePath, role, publicUrl } = route;
-    const { content, data } = matter(read(sourcePath));
-    const title = content.match(/^# (.+)$/m)?.[1] || path.posix.basename(sourcePath);
-    const sections: SectionHeading[] = [];
-    const targets = new Map<Token, RouteEntry>();
-    const credits = new Map<Token, string>();
-    const marked = new Marked({
-      walkTokens(token) {
-        if (token.type !== 'link' || /^(?:[a-z]+:|#|\/\/)/i.test(token.href)) return;
-        const [rel, hash] = token.href.split('#');
-        const target = path.posix.join(path.posix.dirname(sourcePath), decodeURIComponent(rel));
-        if (!target.endsWith('.md')) return;
-        if (target.startsWith('../') || target.includes('\\') || !fs.existsSync(path.join(repoDir, target))) {
-          throw new Error(`${sourcePath}: missing or invalid document ${rel}`);
-        }
-        const fragment = hash ? '#' + hash : '';
-        if (sourcePath === tryingSource) credits.set(token, target);
-        if (sourcePath === styleSource || (sourcePath === tryingSource && !manifest.bySource.has(target))) {
-          if (sourcePath === tryingSource && hash && !headingIds(read(target)).has(hash)) {
-            throw new Error(`Trying the plugin: ${rel} has no section #${hash}`);
-          }
-          token.href = repositoryUrl + '/blob/main/' + target.split('/').map(encodeURIComponent).join('/') + fragment;
-          return;
-        }
-        const destination = manifest.bySource.get(target) ?? addReading(manifest, target);
-        token.href = destination.publicUrl + fragment;
-        if (destination.role === 'reading') targets.set(token, destination);
-        if (role === 'reading' && target !== sourcePath) {
-          const from = referrers.get(destination.publicUrl) ?? new Set<string>();
-          referrers.set(destination.publicUrl, from.add(publicUrl));
-        }
-        if (role !== 'editorial' && token.title?.startsWith('composition:')) token.title = destination.slug;
-      },
-      renderer: {
-        blockquote(token) {
-          if (sourcePath === tryingSource) {
-            let credit: string | undefined;
-            marked.walkTokens(token.tokens, item => { credit ??= credits.get(item); });
-            checkQuotation(token.text, credit, read);
-          }
-          return `<blockquote>${this.parser.parse(token.tokens)}</blockquote>`;
-        },
-        code(token) {
-          if (role === 'story' && token.lang === 'mermaid') return '<opening-cycle></opening-cycle>';
-          const code = token.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-          return `<pre><code>${code}</code></pre>`;
-        },
-        heading(token) {
-          const id = headingId(token.text);
-          const chapter = token.depth === 2 && role === 'story';
-          if (token.depth === 2) sections.push({ id, title: token.text, number: roman(sections.length + 1) });
-          const reprise = chapter && id === 'further-reading' ? '<return-cycle></return-cycle>' : '';
-          const number = chapter ? ` data-section-number="${roman(sections.length)}"` : '';
-          return `${reprise}<h${token.depth} id="${id}"${number} tabindex="-1">${this.parser.parseInline(token.tokens)}</h${token.depth}>`;
-        },
-        paragraph(token: Tokens.Paragraph) {
-          if (role !== 'story') return `<p>${this.parser.parseInline(token.tokens)}</p>`;
-          const chapter = sections.at(-1);
-          const text = spaced(plain(token.tokens));
-          const isNote = chapter?.id === annotation.section && text.includes(annotation.quote);
-          const id = isNote ? annotation.id : 'passage-' + (prose.size + 1);
-          const words = text.trim().split(' ');
-          const excerpt = words.slice(0, 8).join(' ') + (words.length > 8 ? '…' : '');
-          passages[id] = { excerpt, chapter: chapter?.number ?? '', section: chapter?.title ?? '' };
-          const links: { href: string; text: string }[] = [];
-          marked.walkTokens(token.tokens, item => {
-            const destination = targets.get(item);
-            if (item.type !== 'link' || !destination) return;
-            const href = destination.publicUrl;
-            links.push({ href, text: plain(item.tokens ?? []) });
-            cite(href, id);
-            item.href = href + '?from=' + id + item.href.slice(href.length);
-          });
-          prose.set(id, { section: chapter?.id ?? '', text, links });
-          const html = this.parser.parseInline(token.tokens);
-          if (!isNote) return `<p id="${id}" tabindex="-1">${html}</p>`;
-          annotated.push(html);
-          return '<marginal-note></marginal-note>';
-        },
-      },
+  const parser = new Marked();
+  // Walk story and discovered readings in encounter order; non-reading repo
+  // links (agents, docs, rules) are validated here but stay outside the book.
+  for (let i = 0; i < manifest.routes.length; i++) {
+    const { sourcePath } = manifest.routes[i];
+    const { content } = matter(read(sourcePath));
+    parser.walkTokens(parser.lexer(content), token => {
+      if (token.type !== 'link') return;
+      const resolved = resolveLocalDocumentLink(sourcePath, token.href, repoDir);
+      if (!resolved) return;
+      if (isReadingSource(resolved.target) && !manifest.bySource.has(resolved.target)) {
+        addReading(manifest, resolved.target);
+      }
     });
-    const html = marked.parse(content, { async: false });
-    const kind: unknown = data.metadata?.['wycats.kind'];
-    const readingKind = sourcePath === tryingSource ? 'edition note' : sourcePath === styleSource ? 'editorial guide'
-      : kind === 'stance' || kind === 'workflow' ? kinds[kind].label : null;
-    return { route, title, sections, html, readingKind, description: data.description ?? '' };
   }
-
-  // Iterating the growing queue preserves first encounters, including transitive readings.
-  const rendered: Rendered[] = [];
-  for (const route of manifest.routes) rendered.push(render(route));
   addEditorial(manifest);
-  for (const route of manifest.routes.slice(rendered.length)) rendered.push(render(route));
+  return manifest;
+}
+
+interface RenderCollector {
+  passages: Record<string, PassageMeta>;
+  prose: Map<string, { section: string; text: string; links: { href: string; text: string }[] }>;
+  citations: Map<string, string[]>;
+  referrers: Map<string, Set<string>>;
+  annotated: string[];
+  cite: (url: string, id: string) => void;
+}
+
+/** Pass 2: render one route purely against the frozen RouteManifest. */
+function renderRoute(
+  route: RouteEntry,
+  manifest: RouteManifest,
+  repoDir: string,
+  read: (source: string) => string,
+  collector: RenderCollector,
+): Rendered {
+  const { sourcePath, role, publicUrl } = route;
+  const { content, data } = matter(read(sourcePath));
+  const title = content.match(/^# (.+)$/m)?.[1] || path.posix.basename(sourcePath);
+  const sections: SectionHeading[] = [];
+  const targets = new Map<Token, RouteEntry>();
+  const credits = new Map<Token, string>();
+  const marked = new Marked({
+    walkTokens(token) {
+      if (token.type !== 'link') return;
+      const resolved = resolveLocalDocumentLink(sourcePath, token.href, repoDir);
+      if (!resolved) return;
+      const { rel, target, hash, fragment } = resolved;
+      if (sourcePath === tryingSource) credits.set(token, target);
+
+      const destination = sourcePath === styleSource ? undefined : manifest.bySource.get(target);
+      if (!destination) {
+        if (sourcePath === tryingSource && hash && !headingIds(read(target)).has(hash)) {
+          throw new Error(`Trying the plugin: ${rel} has no section #${hash}`);
+        }
+        token.href = githubBlobUrl(target, fragment);
+        if (role !== 'editorial' && token.title?.startsWith('composition:')) token.title = null;
+        return;
+      }
+
+      token.href = destination.publicUrl + fragment;
+      if (destination.role === 'reading') targets.set(token, destination);
+      if (role === 'reading' && target !== sourcePath) {
+        const from = collector.referrers.get(destination.publicUrl) ?? new Set<string>();
+        collector.referrers.set(destination.publicUrl, from.add(publicUrl));
+      }
+      if (role !== 'editorial' && token.title?.startsWith('composition:')) token.title = destination.slug;
+    },
+    renderer: {
+      blockquote(token) {
+        if (sourcePath === tryingSource) {
+          let credit: string | undefined;
+          marked.walkTokens(token.tokens, item => { credit ??= credits.get(item); });
+          checkQuotation(token.text, credit, read);
+        }
+        return `<blockquote>${this.parser.parse(token.tokens)}</blockquote>`;
+      },
+      code(token) {
+        if (role === 'story' && token.lang === 'mermaid') return '<opening-cycle></opening-cycle>';
+        const code = token.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+        return `<pre><code>${code}</code></pre>`;
+      },
+      heading(token) {
+        const id = headingId(token.text);
+        const chapter = token.depth === 2 && role === 'story';
+        if (token.depth === 2) sections.push({ id, title: token.text, number: roman(sections.length + 1) });
+        const reprise = chapter && id === 'further-reading' ? '<return-cycle></return-cycle>' : '';
+        const number = chapter ? ` data-section-number="${roman(sections.length)}"` : '';
+        return `${reprise}<h${token.depth} id="${id}"${number} tabindex="-1">${this.parser.parseInline(token.tokens)}</h${token.depth}>`;
+      },
+      paragraph(token: Tokens.Paragraph) {
+        if (role !== 'story') return `<p>${this.parser.parseInline(token.tokens)}</p>`;
+        const chapter = sections.at(-1);
+        const text = spaced(plain(token.tokens));
+        const isNote = chapter?.id === annotation.section && text.includes(annotation.quote);
+        const id = isNote ? annotation.id : 'passage-' + (collector.prose.size + 1);
+        const words = text.trim().split(' ');
+        const excerpt = words.slice(0, 8).join(' ') + (words.length > 8 ? '…' : '');
+        collector.passages[id] = { excerpt, chapter: chapter?.number ?? '', section: chapter?.title ?? '' };
+        const links: { href: string; text: string }[] = [];
+        marked.walkTokens(token.tokens, item => {
+          const destination = targets.get(item);
+          if (item.type !== 'link' || !destination) return;
+          const href = destination.publicUrl;
+          links.push({ href, text: plain(item.tokens ?? []) });
+          collector.cite(href, id);
+          item.href = href + '?from=' + id + item.href.slice(href.length);
+        });
+        collector.prose.set(id, { section: chapter?.id ?? '', text, links });
+        const html = this.parser.parseInline(token.tokens);
+        if (!isNote) return `<p id="${id}" tabindex="-1">${html}</p>`;
+        collector.annotated.push(html);
+        return '<marginal-note></marginal-note>';
+      },
+    },
+  });
+  const html = marked.parse(content, { async: false });
+  const kind: unknown = data.metadata?.['wycats.kind'];
+  const readingKind = sourcePath === tryingSource ? 'edition note' : sourcePath === styleSource ? 'editorial guide'
+    : kind === 'stance' || kind === 'workflow' ? kinds[kind].label : null;
+  return { route, title, sections, html, readingKind, description: data.description ?? '' };
+}
+
+/** Pass 3: assemble entrances, cross-references, index groups, and final pages. */
+function assembleEdition(manifest: RouteManifest, rendered: Rendered[], collector: RenderCollector): CompiledEdition {
+  const { passages, prose, citations, referrers, annotated, cite } = collector;
   if (annotated.length !== 1) throw new Error(`Expected one annotation passage in ${annotation.section}, found ${annotated.length}`);
   const bySource = new Map(rendered.map(page => [page.route.sourcePath, page]));
   const byUrl = new Map(rendered.map(page => [page.route.publicUrl, page]));
@@ -245,4 +288,24 @@ export function compileBook({ repoDir = path.resolve(import.meta.dirname, '../..
       : { ...common, role, ...arrival(title, html) };
   });
   return { manifest, pages, passages, returnAnchor: annotation.id, citations, referrers, entrances, entrancesFor, indexGroups };
+}
+
+export function compileBook({ repoDir = path.resolve(import.meta.dirname, '../..') }: { repoDir?: string } = {}): CompiledEdition {
+  const read = (source: string) => fs.readFileSync(path.join(repoDir, source), 'utf8');
+  const manifest = discoverEdition(repoDir, read);
+  const citations = new Map<string, string[]>();
+  const collector: RenderCollector = {
+    passages: {},
+    prose: new Map(),
+    citations,
+    referrers: new Map(),
+    annotated: [],
+    cite(url, id) {
+      const ids = citations.get(url) ?? [];
+      ids.push(id);
+      citations.set(url, ids);
+    },
+  };
+  const rendered = manifest.routes.map(route => renderRoute(route, manifest, repoDir, read, collector));
+  return assembleEdition(manifest, rendered, collector);
 }
