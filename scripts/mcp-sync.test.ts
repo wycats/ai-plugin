@@ -89,12 +89,10 @@ void test("resolveCommandPath resolves POSIX and Windows launchers across binDir
   assert.deepEqual(
     resolveCommandPath("glade-board", winOverlay, {
       platform: "win32",
-      fileExists: (p) =>
-        p.replaceAll("/", "\\") ===
-        "C:\\Users\\dev\\AppData\\Local\\bin\\glade-board.cmd",
+      fileExists,
     }),
     {
-      command: join("C:\\Users\\dev\\AppData\\Local\\bin", "glade-board.cmd"),
+      command: "C:\\Users\\dev\\AppData\\Local\\bin\\glade-board.cmd",
       resolvedFrom: "binDir",
       exists: true,
     },

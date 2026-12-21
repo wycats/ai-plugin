@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, join, posix, resolve, win32 } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   applyEdits,
@@ -122,10 +122,15 @@ export const managedStateSchema = z.strictObject({
 
 export type ManagedState = z.infer<typeof managedStateSchema>;
 
-export function expandHome(inputPath: string, home = homedir()): string {
+export function expandHome(
+  inputPath: string,
+  home = homedir(),
+  platform: NodeJS.Platform = process.platform,
+): string {
+  const pathApi = platform === "win32" ? win32 : posix;
   if (inputPath === "~") return home;
   if (inputPath.startsWith("~/") || inputPath.startsWith("~\\")) {
-    return join(home, inputPath.slice(2));
+    return pathApi.join(home, inputPath.slice(2));
   }
   return inputPath;
 }
@@ -226,10 +231,11 @@ export function resolveCommandPath(
   const platform = options?.platform ?? process.platform;
   const home = options?.home ?? homedir();
   const fileExists = options?.fileExists ?? existsSync;
+  const pathApi = platform === "win32" ? win32 : posix;
 
   const explicit = machine.commands?.[command];
   if (explicit !== undefined) {
-    const expanded = expandHome(explicit, home);
+    const expanded = expandHome(explicit, home, platform);
     return {
       command: expanded,
       resolvedFrom: "override",
@@ -238,13 +244,13 @@ export function resolveCommandPath(
   }
 
   if (
-    isAbsolute(command) ||
+    pathApi.isAbsolute(command) ||
     command.startsWith("~/") ||
     command.startsWith("~\\") ||
     command.includes("/") ||
     command.includes("\\")
   ) {
-    const expanded = expandHome(command, home);
+    const expanded = expandHome(command, home, platform);
     return {
       command: expanded,
       resolvedFrom: "path",
@@ -258,9 +264,9 @@ export function resolveCommandPath(
       : [command];
 
   for (const rawDir of machine.binDirs ?? []) {
-    const dir = expandHome(rawDir, home);
+    const dir = expandHome(rawDir, home, platform);
     for (const candidate of candidates) {
-      const fullPath = join(dir, candidate);
+      const fullPath = pathApi.join(dir, candidate);
       if (fileExists(fullPath)) {
         return {
           command: fullPath,
