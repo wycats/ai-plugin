@@ -123,6 +123,11 @@ void test("antigravity publication ships a root plugin package and replaces only
       gitOutput(root, ["--git-dir", remote, "show", "-s", "--format=%s", first]),
       /^Update Antigravity plugin \([^)]+ @ abc1234\)$/,
     );
+    const cloned = join(root, "cloned-autocrlf");
+    gitOutput(root, ["clone", "-c", "core.autocrlf=true", "--branch", "antigravity-plugin", remote, cloned]);
+    const clonedGrill = await readFile(join(cloned, "skills/grill/SKILL.md"), "utf8");
+    assert.equal(clonedGrill.includes("\r\n"), false, "antigravity-plugin must check out LF even with core.autocrlf=true");
+    assert.equal(clonedGrill.startsWith("---\n"), true);
     await writeFile(join(built, "revision.txt"), "Updated\n");
     const second = await publishAntigravityOutput(built, remote, { sourceCommit: "def5678" });
     assert.notEqual(first, second);

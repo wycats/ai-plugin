@@ -53,8 +53,12 @@ To verify an install or update:
 by renaming `%USERPROFILE%\.gemini\config\plugins\wycats\` aside. On Windows,
 that rename fails with `Access is denied` (`EPERM`/`EACCES`) whenever
 Antigravity Desktop/IDE or the shared `agy server` holds a handle to the folder.
-Run `agy server stop` (and quit Antigravity if open), re-run
-`agy plugin install ...`, then `agy server start`.
+Check `agy server status` for active turns first; once idle, run
+`agy server stop` (and quit Antigravity if open), re-run
+`agy plugin install ...`, then `agy server start`. The published branch also
+ships `.gitattributes` (`* text=auto eol=lf`) so `git clone` preserves Unix
+`LF` frontmatter on Windows even when `core.autocrlf=true` (Antigravity's `/`
+slash-command menu ignores `SKILL.md` files checked out with `CRLF`).
 
 ### From a local checkout
 

@@ -1,2 +1,5 @@
+# Keep Markdown frontmatter LF across Windows checkouts (Antigravity's / menu skips CRLF SKILL.md).
+*.md text eol=lf
+
 # Preserve the exact historical bytes recorded by the pilot archive digests.
 evals/editorial-reader/pilot/** -text
