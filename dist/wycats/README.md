@@ -241,7 +241,7 @@ lets you configure the plugin for your environment or work on its resources.
 
 Install or update directly from the published `antigravity-plugin` branch (no
 local checkout or build step required; requires `git` on `PATH`, plus
-Node.js/`npx` for the bundled `glade-board` MCP server):
+`glade-board` on `PATH` for the bundled `glade-board` MCP server):
 
 ```sh
 agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
