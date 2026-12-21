@@ -1,5 +1,14 @@
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, posix, resolve, win32 } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -7,6 +16,8 @@ import {
   applyEdits,
   modify as modifyJsonc,
   parse as parseJsonc,
+  printParseErrorCode,
+  type ParseError,
 } from "jsonc-parser";
 import { z } from "zod";
 import {
@@ -115,9 +126,19 @@ export const machineOverlaySchema = z.strictObject({
 
 export type MachineOverlay = z.infer<typeof machineOverlaySchema>;
 
+export const managedHostStateSchema = z.strictObject({
+  configPath: z.string().min(1),
+  servers: z.array(z.string()),
+});
+
+export type ManagedHostState = z.infer<typeof managedHostStateSchema>;
+
 export const managedStateSchema = z.strictObject({
   schemaVersion: z.literal(1),
-  hosts: z.partialRecord(mcpHostTargetSchema, z.array(z.string())),
+  hosts: z.partialRecord(
+    mcpHostTargetSchema,
+    z.union([z.array(z.string()), managedHostStateSchema]),
+  ),
 });
 
 export type ManagedState = z.infer<typeof managedStateSchema>;
@@ -351,6 +372,7 @@ export function resolveCatalogForTarget(
       ? expandHome(
           substituteTemplates(rawCwd, { target, machineVars }),
           options?.home ?? homedir(),
+          options?.platform ?? process.platform,
         )
       : undefined;
 
@@ -397,6 +419,24 @@ function stableJson(value: unknown): string {
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function parseJsoncStrict(raw: string, sourceLabel: string): unknown {
+  const errors: ParseError[] = [];
+  const parsed: unknown = parseJsonc(raw, errors, {
+    allowTrailingComma: true,
+  });
+  if (errors.length > 0) {
+    const details = errors
+      .slice(0, 5)
+      .map(
+        (err) =>
+          `${printParseErrorCode(err.error)} at offset ${String(err.offset)}`,
+      )
+      .join(", ");
+    throw new Error(`Invalid JSONC syntax in ${sourceLabel}: ${details}`);
+  }
+  return parsed;
 }
 
 function patchJsonObjectMap(
@@ -494,8 +534,11 @@ export function patchVscodeJsonc(
     currentText && currentText.trim().length > 0
       ? currentText
       : '{\n  "servers": {},\n  "inputs": []\n}\n';
-  const parsed: unknown = parseJsonc(baseText);
-  const root = isPlainRecord(parsed) ? parsed : {};
+  const parsed: unknown = parseJsoncStrict(baseText, "VS Code mcp.json");
+  if (!isPlainRecord(parsed)) {
+    throw new Error("Expected JSON root object in VS Code mcp.json.");
+  }
+  const root = parsed;
   const existingServers = isPlainRecord(root.servers) ? root.servers : {};
 
   let nextText = baseText;
@@ -548,23 +591,201 @@ interface TomlBlock {
   readonly text: string;
 }
 
-const TOML_HEADER_RE = /^\s*(\[\[?)([^[\]]+)(\]\]?)\s*(?:#.*)?$/;
+interface ParsedTomlHeader {
+  readonly kind: "table" | "array";
+  readonly keys: readonly string[];
+}
 
-function parseMcpServerNameFromTomlHeader(headerBody: string): string | null {
-  const trimmed = headerBody.trim();
-  if (!trimmed.startsWith("mcp_servers.")) return null;
-  const rest = trimmed.slice("mcp_servers.".length);
-  if (rest.startsWith('"')) {
-    const endQuote = rest.indexOf('"', 1);
-    if (endQuote === -1) return null;
-    try {
-      return JSON.parse(rest.slice(0, endQuote + 1)) as string;
-    } catch {
+function isTomlWhitespace(ch: string | undefined): boolean {
+  return ch === " " || ch === "\t";
+}
+
+function isTomlBareKeyChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[A-Za-z0-9_-]/.test(ch);
+}
+
+function decodeTomlBasicString(rawQuoted: string): string | null {
+  try {
+    // Support TOML \UXXXXXXXX 8-digit unicode escapes alongside standard JSON escapes.
+    const jsonSafe = rawQuoted.replace(
+      /\\U([0-9A-Fa-f]{8})/g,
+      (_match, hex: string) => {
+        const codePoint = Number.parseInt(hex, 16);
+        return String.fromCodePoint(codePoint);
+      },
+    );
+    return JSON.parse(jsonSafe) as string;
+  } catch {
+    return null;
+  }
+}
+
+function parseTomlTableHeader(line: string): ParsedTomlHeader | null {
+  let i = 0;
+  while (isTomlWhitespace(line[i])) i += 1;
+  if (line[i] !== "[") return null;
+
+  const isArray = line[i + 1] === "[";
+  i += isArray ? 2 : 1;
+
+  const keys: string[] = [];
+  for (;;) {
+    while (i < line.length && isTomlWhitespace(line[i])) i += 1;
+    if (i >= line.length) return null;
+    const ch = line[i];
+
+    if (ch === '"') {
+      const start = i;
+      i += 1;
+      let closed = false;
+      while (i < line.length) {
+        if (line[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (line[i] === '"') {
+          i += 1;
+          closed = true;
+          break;
+        }
+        i += 1;
+      }
+      if (!closed) return null;
+      const decoded = decodeTomlBasicString(line.slice(start, i));
+      if (decoded === null) return null;
+      keys.push(decoded);
+    } else if (ch === "'") {
+      const start = i + 1;
+      const end = line.indexOf("'", start);
+      if (end === -1) return null;
+      keys.push(line.slice(start, end));
+      i = end + 1;
+    } else if (isTomlBareKeyChar(ch)) {
+      const start = i;
+      while (isTomlBareKeyChar(line[i])) i += 1;
+      keys.push(line.slice(start, i));
+    } else {
       return null;
     }
+
+    while (isTomlWhitespace(line[i])) i += 1;
+    if (line[i] === ".") {
+      i += 1;
+      continue;
+    }
+    break;
   }
-  const dot = rest.indexOf(".");
-  return dot === -1 ? rest.trim() : rest.slice(0, dot).trim();
+
+  if (keys.length === 0) return null;
+
+  if (isArray) {
+    if (line[i] !== "]" || line[i + 1] !== "]") return null;
+    i += 2;
+  } else {
+    if (line[i] !== "]") return null;
+    i += 1;
+  }
+
+  while (isTomlWhitespace(line[i])) i += 1;
+  if (i < line.length && line[i] !== "#") return null;
+
+  return {
+    kind: isArray ? "array" : "table",
+    keys,
+  };
+}
+
+function parseMcpServerNameFromTomlHeader(
+  header: ParsedTomlHeader,
+): string | null {
+  if (header.kind !== "table") return null;
+  if (header.keys.length < 2 || header.keys[0] !== "mcp_servers") return null;
+  return header.keys[1] ?? null;
+}
+
+type TomlMultilineState = null | '"""' | "'''";
+
+function advanceTomlMultilineState(
+  line: string,
+  initialState: TomlMultilineState,
+): TomlMultilineState {
+  let state = initialState;
+  let i = 0;
+
+  while (i < line.length) {
+    if (state === '"""') {
+      if (line[i] === "\\") {
+        i += 2;
+        continue;
+      }
+      if (line.startsWith('"""', i)) {
+        let runEnd = i + 3;
+        while (runEnd < line.length && line[runEnd] === '"' && runEnd - i < 5) {
+          runEnd += 1;
+        }
+        i = runEnd;
+        state = null;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
+    if (state === "'''") {
+      if (line.startsWith("'''", i)) {
+        let runEnd = i + 3;
+        while (runEnd < line.length && line[runEnd] === "'" && runEnd - i < 5) {
+          runEnd += 1;
+        }
+        i = runEnd;
+        state = null;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
+    const ch = line[i];
+    if (ch === "#") {
+      break;
+    }
+    if (line.startsWith('"""', i)) {
+      state = '"""';
+      i += 3;
+      continue;
+    }
+    if (line.startsWith("'''", i)) {
+      state = "'''";
+      i += 3;
+      continue;
+    }
+    if (ch === '"') {
+      i += 1;
+      while (i < line.length) {
+        if (line[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (line[i] === '"') {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "'") {
+      i += 1;
+      while (i < line.length && line[i] !== "'") {
+        i += 1;
+      }
+      if (i < line.length) i += 1;
+      continue;
+    }
+    i += 1;
+  }
+
+  return state;
 }
 
 function splitTomlBlocks(content: string): TomlBlock[] {
@@ -573,6 +794,7 @@ function splitTomlBlocks(content: string): TomlBlock[] {
   let currentLines: string[] = [];
   let currentServer: string | null = null;
   let currentIsMcp = false;
+  let multilineState: TomlMultilineState = null;
 
   const flush = (): void => {
     if (currentLines.length === 0) return;
@@ -584,20 +806,16 @@ function splitTomlBlocks(content: string): TomlBlock[] {
   };
 
   for (const line of lines) {
-    const headerMatch = TOML_HEADER_RE.exec(line);
-    if (headerMatch) {
+    const header = multilineState === null ? parseTomlTableHeader(line) : null;
+    if (header) {
       flush();
-      const openBrackets = headerMatch[1];
-      const headerBody = headerMatch[2];
-      const serverName =
-        openBrackets === "["
-          ? parseMcpServerNameFromTomlHeader(headerBody)
-          : null;
+      const serverName = parseMcpServerNameFromTomlHeader(header);
       currentLines = [line];
       currentServer = serverName;
       currentIsMcp = serverName !== null;
     } else {
       currentLines.push(line);
+      multilineState = advanceTomlMultilineState(line, multilineState);
     }
   }
   flush();
@@ -741,6 +959,35 @@ async function readOptionalFile(filePath: string): Promise<string | null> {
   }
 }
 
+function normalizeConfigPath(
+  filePath: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  const pathApi = platform === "win32" ? win32 : posix;
+  const normalized = pathApi.normalize(filePath);
+  return platform === "win32" ? normalized.toLowerCase() : normalized;
+}
+
+function getPreviouslyOwnedServers(
+  previousState: ManagedState,
+  target: McpHostTarget,
+  configPath: string,
+  platform: NodeJS.Platform,
+): readonly string[] {
+  const hostState = previousState.hosts[target];
+  if (!hostState) return [];
+  if (Array.isArray(hostState)) {
+    return hostState;
+  }
+  if (
+    normalizeConfigPath(hostState.configPath, platform) !==
+    normalizeConfigPath(configPath, platform)
+  ) {
+    return [];
+  }
+  return hostState.servers;
+}
+
 export async function planWorkstationSync(
   catalog: WorkstationCatalog,
   machine: MachineOverlay,
@@ -761,8 +1008,14 @@ export async function planWorkstationSync(
     const hostOverride = machine.hosts?.[target];
     const enabled = hostOverride?.enabled ?? true;
     const configPath = hostOverride?.configPath
-      ? expandHome(hostOverride.configPath, home)
+      ? expandHome(hostOverride.configPath, home, platform)
       : defaultHostConfigPath(target, platform, home, env);
+    const prevOwned = getPreviouslyOwnedServers(
+      previousState,
+      target,
+      configPath,
+      platform,
+    );
 
     if (!enabled) {
       plans.push({
@@ -773,7 +1026,7 @@ export async function planWorkstationSync(
           changed: false,
           nextText: "",
           actions: [],
-          ownedServers: previousState.hosts[target] ?? [],
+          ownedServers: prevOwned,
         },
       });
       continue;
@@ -785,7 +1038,6 @@ export async function planWorkstationSync(
       ...(options?.fileExists ? { fileExists: options.fileExists } : {}),
     });
     const currentText = await readOptionalFile(configPath);
-    const prevOwned = previousState.hosts[target] ?? [];
 
     let patch: HostPatchResult;
     switch (target) {
@@ -814,32 +1066,98 @@ export async function planWorkstationSync(
   return plans;
 }
 
+let atomicWriteCounter = 0;
+
 async function writeFileAtomic(filePath: string, content: string): Promise<void> {
   await mkdir(dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.tmp-${String(process.pid)}-${String(Date.now())}`;
-  await writeFile(tmpPath, content, "utf8");
-  await rename(tmpPath, filePath);
+  let mode = 0o600;
+  try {
+    const existing = await stat(filePath);
+    mode = existing.mode & 0o777;
+  } catch (err) {
+    if (
+      !(err instanceof Error) ||
+      !("code" in err) ||
+      (err as NodeJS.ErrnoException).code !== "ENOENT"
+    ) {
+      throw err;
+    }
+  }
+
+  atomicWriteCounter += 1;
+  const tmpPath = `${filePath}.tmp-${String(process.pid)}-${String(Date.now())}-${String(atomicWriteCounter)}`;
+  try {
+    await writeFile(tmpPath, content, { encoding: "utf8", mode });
+    if (process.platform !== "win32") {
+      await chmod(tmpPath, mode);
+    }
+    await rename(tmpPath, filePath);
+  } catch (err) {
+    try {
+      await unlink(tmpPath);
+    } catch {
+      // Ignore temp-file cleanup failure.
+    }
+    throw err;
+  }
 }
 
 export async function applyWorkstationSync(
   plans: readonly HostSyncPlan[],
   statePath: string,
+  previousState?: ManagedState,
 ): Promise<ManagedState> {
-  const nextHosts: Partial<Record<McpHostTarget, string[]>> = {};
-
-  for (const plan of plans) {
-    nextHosts[plan.target] = [...plan.patch.ownedServers];
-    if (plan.enabled && plan.patch.changed) {
-      await writeFileAtomic(plan.configPath, plan.patch.nextText);
+  let baseState = previousState;
+  if (!baseState) {
+    const existingText = await readOptionalFile(statePath);
+    if (existingText !== null) {
+      baseState = managedStateSchema.parse(
+        parseJsoncStrict(existingText, `managed state at ${statePath}`),
+      );
     }
   }
 
-  const nextState: ManagedState = {
-    schemaVersion: 1,
-    hosts: nextHosts,
+  const nextHosts: Partial<Record<McpHostTarget, ManagedHostState | string[]>> =
+    {
+      ...(baseState?.hosts ?? {}),
+    };
+  let anyHostWritten = false;
+
+  const persistState = async (): Promise<ManagedState> => {
+    const state: ManagedState = {
+      schemaVersion: 1,
+      hosts: nextHosts,
+    };
+    await writeFileAtomic(statePath, JSON.stringify(state, null, 2) + "\n");
+    return state;
   };
-  await writeFileAtomic(statePath, JSON.stringify(nextState, null, 2) + "\n");
-  return nextState;
+
+  try {
+    for (const plan of plans) {
+      if (!plan.enabled) {
+        continue;
+      }
+      if (plan.patch.changed) {
+        await writeFileAtomic(plan.configPath, plan.patch.nextText);
+        anyHostWritten = true;
+      }
+      nextHosts[plan.target] = {
+        configPath: plan.configPath,
+        servers: [...plan.patch.ownedServers],
+      };
+    }
+  } catch (err) {
+    if (anyHostWritten) {
+      try {
+        await persistState();
+      } catch {
+        // Preserve the original host write error if persisting partial state also fails.
+      }
+    }
+    throw err;
+  }
+
+  return await persistState();
 }
 
 export type DoctorSeverity = "error" | "warn";
@@ -1061,7 +1379,7 @@ export async function auditWorkstation(
     if (hostOverride?.enabled === false) continue;
 
     const configPath = hostOverride?.configPath
-      ? expandHome(hostOverride.configPath, home)
+      ? expandHome(hostOverride.configPath, home, platform)
       : defaultHostConfigPath(target, platform, home, env);
 
     const rawText = await readOptionalFile(configPath);
@@ -1091,7 +1409,7 @@ export async function auditWorkstation(
 
     const pluginRoots = (
       hostOverride?.pluginRoots ?? defaultPluginRoots(target, home)
-    ).map((r) => expandHome(r, home));
+    ).map((r) => expandHome(r, home, platform));
     const pluginManifests = await collectPluginMcpManifests(pluginRoots);
     const pluginServerNames = new Set<string>();
 
@@ -1189,13 +1507,13 @@ function parseCliArgs(argv: readonly string[]): {
   return { command, catalogPath, machinePath, statePath, json };
 }
 
-async function loadJsonValidated<T>(
+function parseJsonValidated<T>(
+  raw: string,
   filePath: string,
   schema: z.ZodType<T>,
   label: string,
-): Promise<T> {
-  const raw = await readFile(filePath, "utf8");
-  const parsed: unknown = parseJsonc(raw);
+): T {
+  const parsed: unknown = parseJsoncStrict(raw, `${label} at ${filePath}`);
   const result = schema.safeParse(parsed);
   if (!result.success) {
     throw new Error(
@@ -1205,18 +1523,44 @@ async function loadJsonValidated<T>(
   return result.data;
 }
 
-async function main(): Promise<void> {
-  const cli = parseCliArgs(process.argv.slice(2));
-  const catalog = await loadJsonValidated(
-    cli.catalogPath,
+async function loadJsonValidated<T>(
+  filePath: string,
+  schema: z.ZodType<T>,
+  label: string,
+): Promise<T> {
+  const raw = await readFile(filePath, "utf8");
+  return parseJsonValidated(raw, filePath, schema, label);
+}
+
+export async function loadWorkstationCatalog(
+  filePath: string,
+): Promise<WorkstationCatalog> {
+  return loadJsonValidated(
+    filePath,
     workstationCatalogSchema,
     "workstation catalog",
   );
-  const machine = await loadJsonValidated(
-    cli.machinePath,
+}
+
+export async function loadMachineOverlay(
+  filePath: string,
+): Promise<MachineOverlay> {
+  const raw = await readOptionalFile(filePath);
+  if (raw === null) {
+    return { schemaVersion: 1 };
+  }
+  return parseJsonValidated(
+    raw,
+    filePath,
     machineOverlaySchema,
     "machine overlay",
   );
+}
+
+async function main(): Promise<void> {
+  const cli = parseCliArgs(process.argv.slice(2));
+  const catalog = await loadWorkstationCatalog(cli.catalogPath);
+  const machine = await loadMachineOverlay(cli.machinePath);
 
   if (cli.command === "doctor") {
     const findings = await auditWorkstation(catalog, machine);
@@ -1240,13 +1584,15 @@ async function main(): Promise<void> {
   const stateText = await readOptionalFile(cli.statePath);
   const prevState: ManagedState =
     stateText !== null
-      ? managedStateSchema.parse(JSON.parse(stateText) as unknown)
+      ? managedStateSchema.parse(
+          parseJsoncStrict(stateText, `managed state at ${cli.statePath}`),
+        )
       : { schemaVersion: 1, hosts: {} };
 
   const plans = await planWorkstationSync(catalog, machine, prevState);
 
   if (cli.command === "apply") {
-    await applyWorkstationSync(plans, cli.statePath);
+    await applyWorkstationSync(plans, cli.statePath, prevState);
   }
 
   if (cli.json) {

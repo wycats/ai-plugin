@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
   applyWorkstationSync,
   auditWorkstation,
+  loadMachineOverlay,
+  loadWorkstationCatalog,
   patchAntigravityJson,
   patchClaudeJson,
   patchCodexToml,
@@ -318,7 +328,10 @@ void test("planWorkstationSync, applyWorkstationSync, and auditWorkstation work 
     assert.equal(plans.every((p) => p.patch.changed), true);
 
     const nextState = await applyWorkstationSync(plans, statePath);
-    assert.deepEqual(nextState.hosts.antigravity, ["kit", "locald"]);
+    assert.deepEqual(nextState.hosts.antigravity, {
+      configPath: agyPath,
+      servers: ["kit", "locald"],
+    });
 
     const secondPlans = await planWorkstationSync(catalog, machine, nextState);
     assert.equal(secondPlans.every((p) => !p.patch.changed), true);
@@ -340,3 +353,330 @@ void test("planWorkstationSync, applyWorkstationSync, and auditWorkstation work 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+void test("patchCodexToml recognizes literal-quoted server names without duplicating tables", () => {
+  const codexCurrent = [
+    'model = "gpt-test"',
+    "",
+    "[mcp_servers.'locald']",
+    'command = "/old/locald"',
+    'args = ["mcp"]',
+    "",
+    "[mcp_servers.'locald'.env]",
+    'OLD_VAR = "1"',
+    "",
+    "[mcp_servers.'keep-me']",
+    'command = "/opt/keep"',
+    "args = []",
+    "",
+  ].join("\n");
+
+  const patch = patchCodexToml(
+    codexCurrent,
+    {
+      locald: {
+        command: "/bin/locald",
+        args: ["mcp"],
+      },
+    },
+    ["locald"],
+  );
+
+  assert.equal(patch.changed, true);
+  assert.deepEqual(patch.actions, [{ server: "locald", action: "update" }]);
+  assert.doesNotMatch(patch.nextText, /\[mcp_servers\.'locald'/);
+  assert.equal(
+    (patch.nextText.match(/\[mcp_servers\.locald\]/g) ?? []).length,
+    1,
+  );
+  assert.match(patch.nextText, /\[mcp_servers\.'keep-me'\]/);
+});
+
+void test("patchCodexToml ignores table-like headers inside multiline strings", () => {
+  const codexCurrent = [
+    'model = "gpt-test"',
+    'developer_instructions = """',
+    "Example MCP config:",
+    "[mcp_servers.locald]",
+    'command = "example"',
+    '"""',
+    'approval_policy = "on-request"',
+    "",
+    "literal_note = '''",
+    "[mcp_servers.locald]",
+    "'''",
+    "",
+    "[apps.example]",
+    'approval_mode = "approve"',
+    "",
+  ].join("\n");
+
+  const patch = patchCodexToml(
+    codexCurrent,
+    {
+      locald: {
+        command: "/bin/locald",
+        args: ["mcp"],
+      },
+    },
+    [],
+  );
+
+  assert.equal(patch.changed, true);
+  assert.deepEqual(patch.actions, [{ server: "locald", action: "add" }]);
+  assert.match(
+    patch.nextText,
+    /developer_instructions = """\nExample MCP config:\n\[mcp_servers\.locald\]\ncommand = "example"\n"""\napproval_policy = "on-request"/,
+  );
+  assert.match(
+    patch.nextText,
+    /literal_note = '''\n\[mcp_servers\.locald\]\n'''/,
+  );
+  assert.match(
+    patch.nextText,
+    /\[apps\.example\]\napproval_mode = "approve"\n\n\[mcp_servers\.locald\]\ncommand = "\/bin\/locald"/,
+  );
+});
+
+void test("loadWorkstationCatalog and loadMachineOverlay reject JSONC syntax errors and allow missing machine overlay", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-sync-load-"));
+  try {
+    const truncatedCatalog = join(root, "truncated-workstation.json");
+    await writeFile(
+      truncatedCatalog,
+      '{"schemaVersion":1,"servers":{',
+      "utf8",
+    );
+    await assert.rejects(
+      () => loadWorkstationCatalog(truncatedCatalog),
+      /Invalid JSONC syntax in workstation catalog/,
+    );
+
+    const missingMachine = join(root, "missing-machine.json");
+    assert.deepEqual(await loadMachineOverlay(missingMachine), {
+      schemaVersion: 1,
+    });
+
+    const malformedMachine = join(root, "malformed-machine.json");
+    await writeFile(
+      malformedMachine,
+      '{"schemaVersion":1,"binDirs":[',
+      "utf8",
+    );
+    await assert.rejects(
+      () => loadMachineOverlay(malformedMachine),
+      /Invalid JSONC syntax in machine overlay/,
+    );
+
+    assert.throws(
+      () => patchVscodeJsonc('{"servers":{', {}, []),
+      /Invalid JSONC syntax in VS Code mcp\.json/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+void test("ownership state is scoped to destination configPath when configPath changes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-sync-scope-"));
+  try {
+    const firstConfig = join(root, "first-codex.toml");
+    const secondConfig = join(root, "second-codex.toml");
+    const statePath = join(root, "managed-state.json");
+
+    await writeFile(
+      secondConfig,
+      [
+        "[mcp_servers.locald]",
+        'command = "/opt/independent-locald"',
+        'args = ["mcp"]',
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const initialCatalog: WorkstationCatalog = {
+      schemaVersion: 1,
+      servers: {
+        locald: {
+          command: "/bin/locald",
+          args: ["mcp"],
+          targets: ["codex"],
+        },
+      },
+    };
+    const firstMachine: MachineOverlay = {
+      schemaVersion: 1,
+      hosts: {
+        antigravity: { enabled: false },
+        "claude-code": { enabled: false },
+        vscode: { enabled: false },
+        codex: { configPath: firstConfig },
+      },
+    };
+
+    const firstPlans = await planWorkstationSync(initialCatalog, firstMachine, {
+      schemaVersion: 1,
+      hosts: {},
+    });
+    const savedState = await applyWorkstationSync(firstPlans, statePath);
+
+    // Switch Codex to secondConfig and remove locald from the catalog:
+    // the independently maintained locald in secondConfig must NOT be pruned.
+    const emptyCatalog: WorkstationCatalog = {
+      schemaVersion: 1,
+      servers: {},
+    };
+    const secondMachine: MachineOverlay = {
+      schemaVersion: 1,
+      hosts: {
+        antigravity: { enabled: false },
+        "claude-code": { enabled: false },
+        vscode: { enabled: false },
+        codex: { configPath: secondConfig },
+      },
+    };
+
+    const secondPlans = await planWorkstationSync(
+      emptyCatalog,
+      secondMachine,
+      savedState,
+    );
+    const codexPlan = secondPlans.find((p) => p.target === "codex");
+    assert.ok(codexPlan);
+    assert.equal(codexPlan.patch.changed, false);
+    assert.deepEqual(codexPlan.patch.actions, []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+void test("applyWorkstationSync retains ownership records for earlier hosts when a later host write fails", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-sync-partial-"));
+  try {
+    const agyPath = join(root, "mcp_config.json");
+    const blockingPath = join(root, "not-a-directory");
+    const impossibleClaudePath = join(blockingPath, "nested", ".claude.json");
+    const statePath = join(root, "managed-state.json");
+
+    const catalog: WorkstationCatalog = {
+      schemaVersion: 1,
+      servers: {
+        locald: {
+          command: "/bin/locald",
+          args: ["mcp"],
+          targets: ["antigravity", "claude-code"],
+        },
+      },
+    };
+    const machine: MachineOverlay = {
+      schemaVersion: 1,
+      hosts: {
+        antigravity: { configPath: agyPath },
+        "claude-code": { configPath: impossibleClaudePath },
+        codex: { enabled: false },
+        vscode: { enabled: false },
+      },
+    };
+
+    const plans = await planWorkstationSync(catalog, machine, {
+      schemaVersion: 1,
+      hosts: {},
+    });
+    // Place a regular file where the second host's parent directory must be created
+    // so the first host writes cleanly and the second host fails during apply.
+    await writeFile(blockingPath, "block", "utf8");
+    await assert.rejects(() => applyWorkstationSync(plans, statePath));
+
+    const persistedState = JSON.parse(await readFile(statePath, "utf8")) as {
+      hosts: Record<string, { configPath: string; servers: string[] }>;
+    };
+    assert.deepEqual(persistedState.hosts.antigravity, {
+      configPath: agyPath,
+      servers: ["locald"],
+    });
+    assert.equal(persistedState.hosts["claude-code"], undefined);
+
+    // Removing locald later must still prune it from antigravity.
+    const emptyCatalog: WorkstationCatalog = {
+      schemaVersion: 1,
+      servers: {},
+    };
+    const prunePlans = await planWorkstationSync(
+      emptyCatalog,
+      {
+        schemaVersion: 1,
+        hosts: {
+          antigravity: { configPath: agyPath },
+          "claude-code": { enabled: false },
+          codex: { enabled: false },
+          vscode: { enabled: false },
+        },
+      },
+      { schemaVersion: 1, hosts: persistedState.hosts },
+    );
+    const agyPrunePlan = prunePlans.find((p) => p.target === "antigravity");
+    assert.ok(agyPrunePlan);
+    assert.equal(agyPrunePlan.patch.changed, true);
+    assert.deepEqual(agyPrunePlan.patch.actions, [
+      { server: "locald", action: "remove" },
+    ]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+void test(
+  "applyWorkstationSync preserves restrictive file permissions on POSIX and uses 0600 for new files",
+  { skip: process.platform === "win32" },
+  async () => {
+    const root = await mkdtemp(join(tmpdir(), "ai-plugin-mcp-sync-perms-"));
+    try {
+      const existingPath = join(root, "existing-mcp_config.json");
+      const createdPath = join(root, "new-claude.json");
+      const statePath = join(root, "managed-state.json");
+
+      await writeFile(
+        existingPath,
+        JSON.stringify({ mcpServers: {} }, null, 2) + "\n",
+        { encoding: "utf8", mode: 0o600 },
+      );
+      await chmod(existingPath, 0o600);
+
+      const catalog: WorkstationCatalog = {
+        schemaVersion: 1,
+        servers: {
+          locald: {
+            command: "/bin/locald",
+            args: ["mcp"],
+            targets: ["antigravity", "claude-code"],
+          },
+        },
+      };
+      const machine: MachineOverlay = {
+        schemaVersion: 1,
+        hosts: {
+          antigravity: { configPath: existingPath },
+          "claude-code": { configPath: createdPath },
+          codex: { enabled: false },
+          vscode: { enabled: false },
+        },
+      };
+
+      const plans = await planWorkstationSync(catalog, machine, {
+        schemaVersion: 1,
+        hosts: {},
+      });
+      await applyWorkstationSync(plans, statePath);
+
+      const existingStat = await stat(existingPath);
+      const createdStat = await stat(createdPath);
+      const stateStat = await stat(statePath);
+      assert.equal(existingStat.mode & 0o777, 0o600);
+      assert.equal(createdStat.mode & 0o777, 0o600);
+      assert.equal(stateStat.mode & 0o777, 0o600);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
