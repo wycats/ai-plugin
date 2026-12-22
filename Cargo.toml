@@ -3,8 +3,9 @@ resolver = "3"
 members = ["crates/wycats-plugin"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
+authors = ["Yehuda Katz <wycats@gmail.com>"]
 license = "MIT"
 repository = "https://github.com/wycats/ai-plugin"
 homepage = "https://ai.wycats.dev/"

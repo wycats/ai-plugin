@@ -122,9 +122,7 @@ impl<'a> OptionScanner<'a> {
             return None;
         }
         if self.spec.value_flags.contains(&arg) {
-            let value = self.args.get(self.index + 1).map(String::as_str);
-            self.index = (self.index + 2).min(self.args.len());
-            return Some(ScannedOption::WithValue { flag: arg, value });
+            return Some(self.consume_with_value(arg));
         }
         // Handle attached short-option values (`-S"npm publish"`, `-mtwine`) and
         // bundled short flags ending in a value flag (`-iS "npm publish"`, `-Eu root`).
@@ -133,9 +131,7 @@ impl<'a> OptionScanner<'a> {
                 if !ch.is_ascii_alphabetic() {
                     break;
                 }
-                if let Some(flag) = self.spec.value_flags.iter().copied().find(|f| {
-                    f.len() == 2 && f.starts_with('-') && f.as_bytes()[1] == ch as u8
-                }) {
+                if let Some(flag) = find_short_flag(self.spec.value_flags, ch as u8) {
                     let rest = &arg[1 + byte_idx + ch.len_utf8()..];
                     if !rest.is_empty() {
                         self.index += 1;
@@ -144,9 +140,7 @@ impl<'a> OptionScanner<'a> {
                             value: Some(rest),
                         });
                     }
-                    let value = self.args.get(self.index + 1).map(String::as_str);
-                    self.index = (self.index + 2).min(self.args.len());
-                    return Some(ScannedOption::WithValue { flag, value });
+                    return Some(self.consume_with_value(flag));
                 }
             }
         }
@@ -161,10 +155,23 @@ impl<'a> OptionScanner<'a> {
         None
     }
 
+    fn consume_with_value(&mut self, flag: &'a str) -> ScannedOption<'a> {
+        let value = self.args.get(self.index + 1).map(String::as_str);
+        self.index = (self.index + 2).min(self.args.len());
+        ScannedOption::WithValue { flag, value }
+    }
+
     /// Return the unconsumed suffix of `args` (starting after `--` if `--` was seen).
     pub(super) fn remaining(&self) -> &'a [String] {
         &self.args[self.index..]
     }
+}
+
+fn find_short_flag<'a>(flags: &'a [&'a str], ch: u8) -> Option<&'a str> {
+    flags
+        .iter()
+        .copied()
+        .find(|f| f.len() == 2 && f.starts_with('-') && f.as_bytes()[1] == ch)
 }
 
 /// Returns `true` if `token` is a POSIX `NAME=VALUE` environment assignment.
@@ -236,9 +243,7 @@ fn consumes_next_arg(arg: &str, value_flags: &[&str]) -> bool {
         && cluster.chars().all(|c| c.is_ascii_alphabetic())
         && let Some(last) = cluster.as_bytes().last().copied()
     {
-        return value_flags
-            .iter()
-            .any(|f| f.len() == 2 && f.starts_with('-') && f.as_bytes()[1] == last);
+        return find_short_flag(value_flags, last).is_some();
     }
     false
 }

@@ -19,7 +19,7 @@ pub enum SelfUpdateError {
         source: std::io::Error,
     },
     #[error(
-        "No `wycats-plugin-update` updater binary found alongside this executable or on PATH.\nInstall via the release installer (install.sh / install.ps1) to enable managed self-updates, or update via `cargo install` if installed from source."
+        "No `wycats-plugin-update` updater binary found alongside this executable or on PATH.\nInstall via the shell release installer to enable managed self-updates, or upgrade via WinGet / the MSI installer on Windows (or `cargo install` from source)."
     )]
     UpdaterNotFound,
 }

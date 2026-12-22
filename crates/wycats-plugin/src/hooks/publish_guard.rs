@@ -32,44 +32,21 @@ struct Exemption {
     value_flags: &'static [&'static str],
 }
 
-const NPM_PUBLISH_VALUE_FLAGS: &[&str] = &[
-    "--prefix",
-    "-C",
-    "--registry",
-    "--userconfig",
-    "--workspace",
-    "-w",
-    "--tag",
-    "--access",
-    "--otp",
-    "--provenance-file",
-    "--dir",
-    "--filter",
-    "-F",
-    "--workspace-concurrency",
-    "--publish-branch",
-    "--cwd",
-    "-c",
-    "--config",
-    "--token",
-    "--directory",
-    "--project",
-    "--config-file",
-    "--publish-url",
-    "--index",
-    "--username",
-    "-u",
-    "--password",
-    "-p",
-    "--repository",
-    "-r",
+// Value-taking options shared across JS/Python package publishers so values
+// like `--tag --dry-run` are not mistaken for a `--dry-run` exemption.
+const DRY_RUN_VALUE_FLAGS: &[&str] = &[
+    "--prefix", "-C", "--registry", "--userconfig", "--workspace", "-w", "--tag", "--access",
+    "--otp", "--provenance-file", "--dir", "--filter", "-F", "--workspace-concurrency",
+    "--publish-branch", "--cwd", "-c", "--config", "--token", "--directory", "--project",
+    "--config-file", "--publish-url", "--index", "--username", "-u", "--password", "-p",
+    "--repository", "-r"
 ];
 
 const DRY_RUN_ANY: Option<Exemption> = Some(Exemption {
     long: "dry-run",
     short: None,
     scope: ExemptionScope::WholeCommand,
-    value_flags: NPM_PUBLISH_VALUE_FLAGS,
+    value_flags: DRY_RUN_VALUE_FLAGS,
 });
 
 const CARGO_DRY_RUN: Option<Exemption> = Some(Exemption {
@@ -77,22 +54,8 @@ const CARGO_DRY_RUN: Option<Exemption> = Some(Exemption {
     short: Some('n'),
     scope: ExemptionScope::SubcommandArgs,
     value_flags: &[
-        "--token",
-        "--index",
-        "--registry",
-        "-p",
-        "--package",
-        "--target",
-        "--target-dir",
-        "--manifest-path",
-        "-F",
-        "--features",
-        "-j",
-        "--jobs",
-        "--color",
-        "--config",
-        "-C",
-        "-Z",
+        "--token", "--index", "--registry", "-p", "--package", "--target", "--target-dir",
+        "--manifest-path", "-F", "--features", "-j", "--jobs", "--color", "--config", "-C", "-Z"
     ],
 });
 
@@ -101,17 +64,8 @@ const GH_DRAFT: Option<Exemption> = Some(Exemption {
     short: Some('d'),
     scope: ExemptionScope::SubcommandArgs,
     value_flags: &[
-        "-t",
-        "--title",
-        "-n",
-        "--notes",
-        "-F",
-        "--notes-file",
-        "--notes-start-tag",
-        "--target",
-        "--discussion-category",
-        "-R",
-        "--repo",
+        "-t", "--title", "-n", "--notes", "-F", "--notes-file", "--notes-start-tag", "--target",
+        "--discussion-category", "-R", "--repo"
     ],
 });
 
@@ -122,18 +76,12 @@ struct SubcommandRule {
     exemption: Option<Exemption>,
 }
 
-impl SubcommandRule {
-    const fn new(
-        path: &'static [&'static str],
-        label: &'static str,
-        exemption: Option<Exemption>,
-    ) -> Self {
-        Self {
-            path,
-            label,
-            exemption,
-        }
-    }
+const fn rule(
+    path: &'static [&'static str],
+    label: &'static str,
+    exemption: Option<Exemption>,
+) -> SubcommandRule {
+    SubcommandRule { path, label, exemption }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -204,29 +152,22 @@ impl ToolRules {
 
 const PYTHON_OPTS: OptionSpec = OptionSpec::with_value_flags(&["-W", "-X", "-m"]);
 
-const TWINE_RULES: ToolRules = ToolRules::new(
-    OptionSpec::ANY_BOOL,
-    &[SubcommandRule::new(&["upload"], "twine upload", None)],
-);
+const TWINE_RULES: ToolRules =
+    ToolRules::new(OptionSpec::ANY_BOOL, &[rule(&["upload"], "twine upload", None)]);
 
 const TOOL_RULES: &[(&str, ToolRules)] = &[
     (
         "npm",
         ToolRules::new(
             OptionSpec::with_value_flags(&[
-                "--prefix",
-                "-C",
-                "--registry",
-                "--userconfig",
-                "--workspace",
-                "-w",
+                "--prefix", "-C", "--registry", "--userconfig", "--workspace", "-w"
             ]),
             &[
-                SubcommandRule::new(&["publish"], "npm publish", DRY_RUN_ANY),
-                SubcommandRule::new(&["unpublish"], "npm unpublish", DRY_RUN_ANY),
-                SubcommandRule::new(&["deprecate"], "npm deprecate", None),
-                SubcommandRule::new(&["dist-tag", "add"], "npm dist-tag add", None),
-                SubcommandRule::new(&["dist-tags", "add"], "npm dist-tag add", None),
+                rule(&["publish"], "npm publish", DRY_RUN_ANY),
+                rule(&["unpublish"], "npm unpublish", DRY_RUN_ANY),
+                rule(&["deprecate"], "npm deprecate", None),
+                rule(&["dist-tag", "add"], "npm dist-tag add", None),
+                rule(&["dist-tags", "add"], "npm dist-tag add", None),
             ],
         ),
     ),
@@ -234,15 +175,9 @@ const TOOL_RULES: &[(&str, ToolRules)] = &[
         "pnpm",
         ToolRules::new(
             OptionSpec::with_value_flags(&[
-                "--dir",
-                "-C",
-                "--filter",
-                "-F",
-                "--workspace-concurrency",
-                "--registry",
-                "--tag",
+                "--dir", "-C", "--filter", "-F", "--workspace-concurrency", "--registry", "--tag"
             ]),
-            &[SubcommandRule::new(&["publish"], "pnpm publish", DRY_RUN_ANY)],
+            &[rule(&["publish"], "pnpm publish", DRY_RUN_ANY)],
         ),
     ),
     (
@@ -250,8 +185,8 @@ const TOOL_RULES: &[(&str, ToolRules)] = &[
         ToolRules::new(
             OptionSpec::with_value_flags(&["--cwd"]),
             &[
-                SubcommandRule::new(&["publish"], "yarn publish", DRY_RUN_ANY),
-                SubcommandRule::new(&["npm", "publish"], "yarn npm publish", DRY_RUN_ANY),
+                rule(&["publish"], "yarn publish", DRY_RUN_ANY),
+                rule(&["npm", "publish"], "yarn npm publish", DRY_RUN_ANY),
             ],
         ),
     ),
@@ -259,21 +194,18 @@ const TOOL_RULES: &[(&str, ToolRules)] = &[
         "bun",
         ToolRules::new(
             OptionSpec::with_value_flags(&["--cwd", "-c", "--config"]),
-            &[SubcommandRule::new(&["publish"], "bun publish", DRY_RUN_ANY)],
+            &[rule(&["publish"], "bun publish", DRY_RUN_ANY)],
         ),
     ),
     (
         "jsr",
-        ToolRules::new(
-            OptionSpec::ANY_BOOL,
-            &[SubcommandRule::new(&["publish"], "jsr publish", DRY_RUN_ANY)],
-        ),
+        ToolRules::new(OptionSpec::ANY_BOOL, &[rule(&["publish"], "jsr publish", DRY_RUN_ANY)]),
     ),
     (
         "cargo",
         ToolRules::new(
             OptionSpec::with_value_flags(&["-C", "--config", "--color", "-Z"]),
-            &[SubcommandRule::new(&["publish"], "cargo publish", CARGO_DRY_RUN)],
+            &[rule(&["publish"], "cargo publish", CARGO_DRY_RUN)],
         )
         .skip_plus_prefix(),
     ),
@@ -282,52 +214,40 @@ const TOOL_RULES: &[(&str, ToolRules)] = &[
         "uv",
         ToolRules::new(
             OptionSpec::with_value_flags(&["--directory", "--project", "--config-file"]),
-            &[SubcommandRule::new(&["publish"], "uv publish", DRY_RUN_ANY)],
+            &[rule(&["publish"], "uv publish", DRY_RUN_ANY)],
         ),
     ),
     (
         "poetry",
         ToolRules::new(
             OptionSpec::with_value_flags(&["-C", "--directory"]),
-            &[SubcommandRule::new(&["publish"], "poetry publish", DRY_RUN_ANY)],
+            &[rule(&["publish"], "poetry publish", DRY_RUN_ANY)],
         ),
     ),
     (
         "gem",
-        ToolRules::new(
-            OptionSpec::ANY_BOOL,
-            &[SubcommandRule::new(&["push"], "gem push", None)],
-        ),
+        ToolRules::new(OptionSpec::ANY_BOOL, &[rule(&["push"], "gem push", None)]),
     ),
     (
         "dotnet",
-        ToolRules::new(
-            OptionSpec::ANY_BOOL,
-            &[SubcommandRule::new(&["nuget", "push"], "dotnet nuget push", None)],
-        ),
+        ToolRules::new(OptionSpec::ANY_BOOL, &[rule(&["nuget", "push"], "dotnet nuget push", None)]),
     ),
     (
         "vsce",
-        ToolRules::new(
-            OptionSpec::ANY_BOOL,
-            &[SubcommandRule::new(&["publish"], "vsce publish", None)],
-        ),
+        ToolRules::new(OptionSpec::ANY_BOOL, &[rule(&["publish"], "vsce publish", None)]),
     ),
     (
         "ovsx",
-        ToolRules::new(
-            OptionSpec::ANY_BOOL,
-            &[SubcommandRule::new(&["publish"], "ovsx publish", None)],
-        ),
+        ToolRules::new(OptionSpec::ANY_BOOL, &[rule(&["publish"], "ovsx publish", None)]),
     ),
     (
         "gh",
         ToolRules::new(
             OptionSpec::with_value_flags(&["-R", "--repo", "--hostname"]),
             &[
-                SubcommandRule::new(&["release", "create"], "gh release create", GH_DRAFT),
-                SubcommandRule::new(&["release", "new"], "gh release create", GH_DRAFT),
-                SubcommandRule::new(&["release", "upload"], "gh release upload", None),
+                rule(&["release", "create"], "gh release create", GH_DRAFT),
+                rule(&["release", "new"], "gh release create", GH_DRAFT),
+                rule(&["release", "upload"], "gh release upload", None),
             ],
         ),
     ),

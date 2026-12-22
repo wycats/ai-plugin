@@ -2,7 +2,7 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use wycats_plugin::claude_guidance::{self, GuidanceAction};
 use wycats_plugin::{doctor, hooks, self_update, session_start};
 
@@ -51,44 +51,27 @@ enum HookCommand {
     PublishGuard,
 }
 
+#[derive(Debug, Args)]
+struct GuidanceArgs {
+    /// Project directory containing (or to contain) CLAUDE.md.
+    #[arg(long)]
+    project: PathBuf,
+    /// Installed plugin root directory (defaults to PLUGIN_ROOT, CLAUDE_PLUGIN_ROOT, or cwd).
+    #[arg(long)]
+    plugin_root: Option<PathBuf>,
+    /// Preview changes without writing files, locks, journals, or recovery backups.
+    #[arg(long)]
+    dry_run: bool,
+}
+
 #[derive(Debug, Subcommand)]
 enum ClaudeGuidanceCommand {
     /// Install or refresh managed persistent guidance in a project.
-    Install {
-        /// Project directory containing (or to contain) CLAUDE.md.
-        #[arg(long)]
-        project: PathBuf,
-        /// Installed plugin root directory (defaults to PLUGIN_ROOT, CLAUDE_PLUGIN_ROOT, or cwd).
-        #[arg(long)]
-        plugin_root: Option<PathBuf>,
-        /// Preview changes without writing files, locks, or journals.
-        #[arg(long)]
-        dry_run: bool,
-    },
+    Install(GuidanceArgs),
     /// Remove managed persistent guidance from a project.
-    Remove {
-        /// Project directory containing CLAUDE.md.
-        #[arg(long)]
-        project: PathBuf,
-        /// Installed plugin root directory (defaults to PLUGIN_ROOT, CLAUDE_PLUGIN_ROOT, or cwd).
-        #[arg(long)]
-        plugin_root: Option<PathBuf>,
-        /// Preview removal without modifying files.
-        #[arg(long)]
-        dry_run: bool,
-    },
+    Remove(GuidanceArgs),
     /// Save a recovery copy and restore managed persistent guidance in a project.
-    Repair {
-        /// Project directory containing CLAUDE.md.
-        #[arg(long)]
-        project: PathBuf,
-        /// Installed plugin root directory (defaults to PLUGIN_ROOT, CLAUDE_PLUGIN_ROOT, or cwd).
-        #[arg(long)]
-        plugin_root: Option<PathBuf>,
-        /// Preview repair without creating recovery backups or modifying files.
-        #[arg(long)]
-        dry_run: bool,
-    },
+    Repair(GuidanceArgs),
 }
 
 fn main() -> ExitCode {
@@ -129,25 +112,18 @@ fn dispatch(command: Commands) -> Result<ExitCode, String> {
             Ok(ExitCode::SUCCESS)
         }
         Commands::ClaudeGuidance { action } => {
-            let (kind, project, plugin_root, dry_run) = match action {
-                ClaudeGuidanceCommand::Install {
-                    project,
-                    plugin_root,
-                    dry_run,
-                } => (GuidanceAction::Install, project, plugin_root, dry_run),
-                ClaudeGuidanceCommand::Remove {
-                    project,
-                    plugin_root,
-                    dry_run,
-                } => (GuidanceAction::Remove, project, plugin_root, dry_run),
-                ClaudeGuidanceCommand::Repair {
-                    project,
-                    plugin_root,
-                    dry_run,
-                } => (GuidanceAction::Repair, project, plugin_root, dry_run),
+            let (kind, args) = match action {
+                ClaudeGuidanceCommand::Install(args) => (GuidanceAction::Install, args),
+                ClaudeGuidanceCommand::Remove(args) => (GuidanceAction::Remove, args),
+                ClaudeGuidanceCommand::Repair(args) => (GuidanceAction::Repair, args),
             };
-            claude_guidance::run(kind, &project, plugin_root.as_deref(), dry_run)
-                .map_err(|e| e.to_string())?;
+            claude_guidance::run(
+                kind,
+                &args.project,
+                args.plugin_root.as_deref(),
+                args.dry_run,
+            )
+            .map_err(|e| e.to_string())?;
             Ok(ExitCode::SUCCESS)
         }
         Commands::Doctor { json } => {
