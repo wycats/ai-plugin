@@ -12,6 +12,7 @@ export const ANTIGRAVITY_PUBLICATION_BRANCH = "antigravity-plugin";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const REQUIRED_PATHS = [
   "plugin.json",
+  "hooks.json",
   "mcp_config.json",
   "agents",
   "rules",
@@ -48,6 +49,7 @@ export async function publishAntigravityOutput(
   for (const path of REQUIRED_PATHS) {
     await access(join(output, path));
   }
+  JSON.parse(await readFile(join(output, "hooks.json"), "utf8"));
   JSON.parse(await readFile(join(output, "mcp_config.json"), "utf8"));
   const sourceCommit = options?.sourceCommit?.trim() || undefined;
   const message = sourceCommit

@@ -1,11 +1,11 @@
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { build } from "esbuild";
-import { fileURLToPath } from "node:url";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseResourceFrontmatter, serializeResourceFrontmatter } from "./resource-frontmatter.ts";
 import { parseCompositionLinks, projectCompositionLinks, type CanonicalComposition } from "./resource-composition.ts";
-import type { PersistentInstructionDocument } from "./runtime/persistent-context.mjs";
-import type { PersistentInstructionPlan, ProjectedResource, ProjectionPlan } from "./projection-plan.ts";
+import type { ProjectedResource, ProjectionPlan } from "./projection-plan.ts";
+
+export type PersistentInstructionChunk = string | { packagePath: string };
+export type PersistentInstructionDocument = PersistentInstructionChunk[];
 
 /** Persistent prose follows the same link projection as lazily loaded resources.
  * Split destinations from text so the installed root is resolved at delivery time. */
@@ -28,7 +28,6 @@ export async function writePersistentContext(
 
   const documents = await prepareInstructionDocuments(outDir, persistent.resources, composition, plan.outputBySourcePath);
   await writeInstructionPayload(outDir, documents);
-  await writeDeliveryRuntime(outDir, persistent.delivery);
   if (persistent.delivery === "claude-project-import") {
     await writeClaudeSetupCommand(outDir);
   }
@@ -57,23 +56,6 @@ async function writeInstructionPayload(packageRoot: string, documents: Persisten
   const runtimeDir = join(packageRoot, "scripts");
   await mkdir(runtimeDir, { recursive: true });
   await writeFile(join(runtimeDir, "persistent-context.json"), JSON.stringify(documents) + "\n");
-}
-
-async function writeDeliveryRuntime(packageRoot: string, delivery: PersistentInstructionPlan["delivery"]): Promise<void> {
-  const adapter = delivery === "claude-project-import" ? "claude-guidance" : "persistent-context-hook";
-
-  // Installed plugins run outside this checkout, without its node_modules.
-  // Bundle dependencies while retaining ESM import.meta.url for package paths.
-  await build({
-    entryPoints: ["persistent-context", adapter].map(name =>
-      fileURLToPath(new URL(`./runtime/${name}.mts`, import.meta.url))),
-    outdir: join(packageRoot, "scripts"),
-    outExtension: { ".js": ".mjs" },
-    bundle: true,
-    platform: "node",
-    format: "esm",
-    target: "es2024",
-  });
 }
 
 /** This entry point belongs to Claude delivery, independent of the prose it installs. */

@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { exec as execShell, execFile } from "node:child_process";
+import { exec as execShell, execFile, execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
-import { pathToFileURL } from "node:url";
 import { discoverResourceFiles } from "./resource-discovery.ts";
 import { loadCanonicalComposition, parseCompositionLinks, projectCompositionLinks } from "./resource-composition.ts";
 import { parseResourceFrontmatter } from "./resource-frontmatter.ts";
@@ -16,6 +15,37 @@ import { writePersistentContext } from "./persistent-context.ts";
 const exec = promisify(execFile);
 const shell = promisify(execShell);
 const ROOT = resolve(import.meta.dirname, "..");
+
+let cachedBinary: string | undefined;
+
+function wycatsPluginBin(): string {
+  if (cachedBinary) return cachedBinary;
+  const output = execFileSync(
+    "cargo",
+    ["build", "--bin", "wycats-plugin", "--locked", "--message-format=json"],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+  );
+  for (const line of output.split("\n")) {
+    if (!line.trim()) continue;
+    const message = JSON.parse(line) as { reason?: string; target?: { name?: string }; executable?: string | null };
+    if (message.reason === "compiler-artifact" && message.target?.name === "wycats-plugin" && message.executable) {
+      cachedBinary = message.executable;
+      return cachedBinary;
+    }
+  }
+  throw new Error("cargo build did not report a wycats-plugin executable");
+}
+
+function envWithBinary(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const binDir = dirname(wycatsPluginBin());
+  const pathKey = Object.keys(process.env).find(key => key.toLowerCase() === "path") ?? "PATH";
+  const currentPath = process.env[pathKey] ?? "";
+  return {
+    ...process.env,
+    [pathKey]: currentPath ? `${binDir}${delimiter}${currentPath}` : binDir,
+    ...extra,
+  };
+}
 
 void test("persistent context is explicit and cannot also have file-scoped activation", () => {
   const resource = { section: "instructions" as const, sourcePath: "/source/instructions/test.instructions.md", pluginPath: "./instructions/test.instructions.md" };
@@ -29,6 +59,7 @@ void test("persistent context is explicit and cannot also have file-scoped activ
 
 for (const target of ["codex", "claude-code", "vscode"]) {
   void test(`${target} delivers the complete story with working links after package relocation`, async () => {
+    const bin = wycatsPluginBin();
     // Windows temp paths may use 8.3 aliases. Give child processes the same
     // resolved root that the expected Markdown destinations use.
     const temporary = await realpath(await mkdtemp(join(tmpdir(), "persistent-context-")));
@@ -48,7 +79,7 @@ for (const target of ["codex", "claude-code", "vscode"]) {
           hooks?: Array<{ command: string; statusMessage?: string; additionalContextLimit?: number }>;
         }> | undefined>;
       };
-      const entry = (hooks.hooks.SessionStart ?? []).find(entry => (entry.command ?? entry.hooks?.[0]?.command)?.includes("persistent-context-hook.mjs"));
+      const entry = (hooks.hooks.SessionStart ?? []).find(entry => (entry.command ?? entry.hooks?.[0]?.command)?.includes("wycats-plugin session-start"));
       if (target === "claude-code") assert.equal(entry, undefined);
       else assert.ok(entry);
       if (target === "codex") {
@@ -64,19 +95,24 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         assert.deepEqual(Object.keys(hooks.hooks), ["SessionStart"]);
       } else assert.ok((hooks.hooks.PreToolUse?.length ?? 0) > 0);
 
-      const { stdout } = target === "codex"
-        ? await shell(entry?.hooks?.[0].command ?? "", { cwd: tmpdir(), env: { ...process.env, PLUGIN_ROOT: installed } })
-        : target === "claude-code"
-          ? await exec(process.execPath, ["--input-type=module", "-e",
-            "const { renderPersistentInstructions } = await import(process.argv[1]); process.stdout.write(await renderPersistentInstructions());",
-            pathToFileURL(join(installed, "scripts/persistent-context.mjs")).href], { cwd: tmpdir() })
-          : await exec(process.execPath, [join(installed, "scripts/persistent-context-hook.mjs")], { cwd: tmpdir() });
-      let context = stdout;
-      if (target !== "claude-code") {
+      let context: string;
+      if (target === "codex") {
+        const { stdout } = await shell(entry?.hooks?.[0].command ?? "", { cwd: tmpdir(), env: envWithBinary({ PLUGIN_ROOT: installed }) });
         const output = JSON.parse(stdout) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
         assert.equal(output.hookSpecificOutput.hookEventName, "SessionStart");
         context = output.hookSpecificOutput.additionalContext;
+      } else if (target === "vscode") {
+        const { stdout } = await exec(bin, ["session-start", "--plugin-root", installed], { cwd: tmpdir() });
+        const output = JSON.parse(stdout) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
+        assert.equal(output.hookSpecificOutput.hookEventName, "SessionStart");
+        context = output.hookSpecificOutput.additionalContext;
+      } else {
+        const previewProject = join(temporary, "render preview");
+        await mkdir(previewProject);
+        await exec(bin, ["claude-guidance", "install", "--project", previewProject, "--plugin-root", installed], { cwd: tmpdir() });
+        context = await readFile(join(previewProject, ".claude/wycats/persistent-instructions.md"), "utf8");
       }
+
       const canonical = await loadCanonicalComposition(ROOT, await discoverResourceFiles(ROOT));
       assert.ok(canonical.composition);
       const persistentResources = canonical.composition.resources.filter(resource => resource.persistentContext);
@@ -109,8 +145,8 @@ for (const target of ["codex", "claude-code", "vscode"]) {
       if (target === "claude-code") {
         const setupCommand = await readFile(join(installed, "skills/setup-guidance/SKILL.md"), "utf8");
         assert.equal(parseResourceFrontmatter(setupCommand).data["disable-model-invocation"], true);
-        assert.ok(setupCommand.includes("${CLAUDE_PLUGIN_ROOT}/scripts/claude-guidance.mjs"));
-        await verifyRecovery(installed, temporary, expected);
+        assert.ok(setupCommand.includes("wycats-plugin claude-guidance"));
+        await verifyRecovery(bin, installed, temporary, expected);
         const project = join(temporary, "user project");
         await mkdir(project);
         const claudePath = join(project, "CLAUDE.md");
@@ -119,7 +155,7 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         const original = "# Project instructions\n\nPreserve this exact text, including its missing final newline.";
         await writeFile(claudePath, original);
         const command = (action: string, args: string[] = [], plugin = installed, destination = project) =>
-          exec(process.execPath, [join(plugin, "scripts/claude-guidance.mjs"), action, "--project", destination, ...args]);
+          exec(bin, ["claude-guidance", action, "--project", destination, "--plugin-root", plugin, ...args]);
         await command("install", ["--dry-run"]);
         assert.equal(await readFile(claudePath, "utf8"), original);
         await assert.rejects(readFile(prosePath), { code: "ENOENT" });
@@ -135,17 +171,17 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         // importBlock could otherwise cause removal to erase user instructions.
         const savedRecord = await readFile(statePath, "utf8");
         const record = JSON.parse(savedRecord) as Record<string, unknown>;
-        for (const [field, value] of [
-          ["version", 2],
-          ["createdClaudeMd", "true"],
-          ["contentHash", "invalid"],
-          ["importBlock", original],
+        for (const [field, value, detail] of [
+          ["version", 2, "version"],
+          ["createdClaudeMd", "true", "expected a boolean"],
+          ["contentHash", "invalid", "contentHash"],
+          ["importBlock", original, "importBlock"],
         ] as const) {
           const damagedRecord = JSON.stringify({ ...record, [field]: value });
           await writeFile(statePath, damagedRecord);
 
           for (const action of ["install", "remove"]) {
-            await assert.rejects(command(action), new RegExp(`Invalid wycats installation record:[\\s\\S]*${field}`));
+            await assert.rejects(command(action), new RegExp(`Invalid wycats installation record:[\\s\\S]*${detail}`));
             assert.equal(await readFile(claudePath, "utf8"), withImport);
             assert.equal(await readFile(prosePath, "utf8"), expected);
             assert.equal(await readFile(statePath, "utf8"), damagedRecord);
@@ -199,7 +235,7 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         await symlink(claudePath, join(fresh, "CLAUDE.md"));
         await assert.rejects(command("install", [], installed, fresh), /ordinary file/);
         assert.equal(await readFile(claudePath, "utf8"), original + userAddition);
-        await assert.rejects(exec(process.execPath, [join(installed, "scripts/claude-guidance.mjs"), "install"]), /--project/);
+        await assert.rejects(exec(bin, ["claude-guidance", "install", "--plugin-root", installed]), /--project/);
       }
       const storySource = rawBodies.get("building-together");
       assert.ok(storySource);
@@ -220,6 +256,7 @@ for (const target of ["codex", "claude-code", "vscode"]) {
 
 for (const target of ["codex", "vscode", "claude-code"] as const) {
   void test(`${target} preserves angle-delimited and bare composition links after relocation`, async () => {
+    const bin = wycatsPluginBin();
     const temporary = await realpath(await mkdtemp(join(tmpdir(), "persistent-link-delimiters-")));
     try {
       const source = join(temporary, "source");
@@ -256,10 +293,10 @@ for (const target of ["codex", "vscode", "claude-code"] as const) {
       if (target === "claude-code") {
         const project = join(temporary, "project");
         await mkdir(project);
-        await exec(process.execPath, [join(installed, "scripts/claude-guidance.mjs"), "install", "--project", project]);
+        await exec(bin, ["claude-guidance", "install", "--project", project, "--plugin-root", installed]);
         delivered = await readFile(join(project, ".claude/wycats/persistent-instructions.md"), "utf8");
       } else {
-        const { stdout } = await exec(process.execPath, [join(installed, "scripts/persistent-context-hook.mjs")]);
+        const { stdout } = await exec(bin, ["session-start", "--plugin-root", installed]);
         const result = JSON.parse(stdout) as { hookSpecificOutput: { additionalContext: string } };
         delivered = result.hookSpecificOutput.additionalContext;
       }
@@ -272,6 +309,7 @@ for (const target of ["codex", "vscode", "claude-code"] as const) {
 }
 
 void test("persistent delivery collects multiple instruction resources without a story-specific source", async () => {
+  const bin = wycatsPluginBin();
   const temporary = await realpath(await mkdtemp(join(tmpdir(), "persistent-instructions-")));
   try {
     const source = join(temporary, "source");
@@ -294,10 +332,10 @@ void test("persistent delivery collects multiple instruction resources without a
       if (target === "claude-code") await mkdir(project);
       const deliver = async (): Promise<string> => {
         if (target === "claude-code") {
-          await exec(process.execPath, [join(output, "scripts/claude-guidance.mjs"), "install", "--project", project]);
+          await exec(bin, ["claude-guidance", "install", "--project", project, "--plugin-root", output]);
           return readFile(join(project, ".claude/wycats/persistent-instructions.md"), "utf8");
         }
-        const { stdout } = await exec(process.execPath, [join(output, "scripts/persistent-context-hook.mjs")]);
+        const { stdout } = await exec(bin, ["session-start", "--plugin-root", output]);
         const result = JSON.parse(stdout) as { hookSpecificOutput: { additionalContext: string } };
         return result.hookSpecificOutput.additionalContext;
       };
@@ -323,7 +361,7 @@ void test("persistent delivery collects multiple instruction resources without a
   }
 });
 
-async function verifyRecovery(plugin: string, temporary: string, expected: string): Promise<void> {
+async function verifyRecovery(bin: string, plugin: string, temporary: string, expected: string): Promise<void> {
   const project = join(temporary, "recovery project");
   await mkdir(project);
   const directory = join(project, ".claude/wycats");
@@ -333,8 +371,8 @@ async function verifyRecovery(plugin: string, temporary: string, expected: strin
     record: join(directory, "installation.json"),
   };
   const pendingPath = join(directory, "pending.json");
-  const command = (action: string, ...args: string[]) => exec(process.execPath,
-    [join(plugin, "scripts/claude-guidance.mjs"), action, "--project", project, ...args]);
+  const command = (action: string, ...args: string[]) => exec(bin,
+    ["claude-guidance", action, "--project", project, "--plugin-root", plugin, ...args]);
   const original = "Keep these project instructions.\n";
   await writeFile(paths.claude, original);
   await command("install");

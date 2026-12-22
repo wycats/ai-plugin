@@ -4,7 +4,7 @@
  * - Every stance directory has a SKILL.md with valid frontmatter
  * - Every agent file has valid frontmatter with a description
  * - Every instruction file has valid frontmatter
- * - Every neutral hook manifest has required fields and an existing script
+ * - Every neutral hook manifest has required fields and a valid wycats-plugin subcommand
  * - plugin.json contains metadata only; resources are discovered from disk
  * - Skill and stance directory names match the `name` field in SKILL.md
  */
@@ -160,10 +160,7 @@ async function validateHooks(hooks: DiscoveredResource[]) {
     if (!manifest) continue;
 
     try {
-      const parsed = parseHookManifest(manifest);
-      if (!(await fileExists(join(ROOT, "scripts", "hooks", parsed.script)))) {
-        error(`${hook.pluginPath}: script not found: scripts/hooks/${parsed.script}`);
-      }
+      parseHookManifest(manifest);
     } catch (err) {
       error(`${hook.pluginPath}: ${err instanceof Error ? err.message : String(err)}`);
     }

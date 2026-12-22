@@ -24,7 +24,7 @@ void test("Antigravity package preserves canonical prose and resolves links afte
     assert.ok(loaded.composition);
     const composition = loaded.composition;
     const plan = createProjectionPlan(composition, "antigravity", output);
-    assert.equal(plan.includesSourceHooks, false);
+    assert.equal(plan.includesSourceHooks, true);
     assert.equal(plan.persistentInstructions?.delivery, "native-rules");
     const installed = join(scratch, "installed elsewhere");
     await cp(output, installed, { recursive: true });
@@ -72,12 +72,20 @@ void test("Antigravity package preserves canonical prose and resolves links afte
     assert.equal(manifest.name, "wycats");
     const capabilities = JSON.parse(await readFile(join(output, "projection-capabilities.json"), "utf8")) as {
       activation: { hiddenSkillVisibility: string };
+      hooks: string;
       defaultToolMapping: { available: string[] };
     };
     assert.equal(capabilities.activation.hiddenSkillVisibility, "disable-slash-command");
+    assert.ok(capabilities.hooks.includes("hooks.json"));
     assert.ok(capabilities.defaultToolMapping.available.includes("file editing"));
+    const rootHooks = JSON.parse(await readFile(join(output, "hooks.json"), "utf8")) as {
+      "publish-guard": { PreToolUse: Array<{ matcher: string; hooks: Array<{ command: string; timeout?: number }> }> };
+    };
+    assert.equal(rootHooks["publish-guard"].PreToolUse[0].matcher, "run_command");
+    assert.equal(rootHooks["publish-guard"].PreToolUse[0].hooks[0].command, "wycats-plugin hook publish-guard");
     await assert.rejects(readFile(join(output, "hooks/hooks.json")), { code: "ENOENT" });
     await assert.rejects(readFile(join(output, "scripts/persistent-context-hook.mjs")), { code: "ENOENT" });
+    await assert.rejects(readFile(join(output, "package.json")), { code: "ENOENT" });
   } finally { await rm(scratch, { recursive: true, force: true }); }
 });
 

@@ -1,7 +1,0 @@
-{
-  "type": "observer",
-  "name": "tool-call-logging",
-  "events": ["PreToolUse", "PostToolUse"],
-  "script": "log-tool-calls.ts",
-  "timeout": 5
-}

@@ -19,5 +19,8 @@
     "testing": [],
     "tasks": [],
     "github": []
+  },
+  "hookMatchers": {
+    "terminal": "run_command"
   }
 }

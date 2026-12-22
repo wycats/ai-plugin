@@ -1,12 +1,11 @@
 import { z } from "zod";
 
-const scriptPathMessage = "script must be a portable relative path under scripts/hooks/ using letters, digits, underscores, periods, hyphens, and forward slashes";
+const subcommandMessage = "subcommand must be a portable wycats-plugin hook name using lowercase letters, digits, and hyphens";
 
-// These paths become shell command arguments on both hosts. Restrict their
-// spelling as well as traversal, so quoting cannot change what gets executed.
-const hookScriptPathSchema = z.string({ error: scriptPathMessage })
-  .regex(/^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*$/, scriptPathMessage)
-  .refine(script => !script.split("/").includes(".."), scriptPathMessage);
+// Subcommands become shell arguments in host hook manifests. Restrict their
+// spelling so quoting or shell expansion cannot change what gets executed.
+const hookSubcommandSchema = z.string({ error: subcommandMessage })
+  .regex(/^[a-z0-9][a-z0-9-]*$/, subcommandMessage);
 
 const nonemptyString = z.string().regex(/\S/, "Expected a non-empty string");
 
@@ -15,7 +14,7 @@ export const hookManifestSchema = z.object({
   name: nonemptyString,
   events: z.array(nonemptyString).min(1),
   tool: z.string().optional(),
-  script: hookScriptPathSchema,
+  subcommand: hookSubcommandSchema,
   timeout: z.number().optional(),
 });
 
@@ -29,6 +28,6 @@ export function parseHookManifest(value: unknown): HookManifest {
   return result.data;
 }
 
-export function validateHookScriptPath(script: unknown): asserts script is string {
-  hookScriptPathSchema.parse(script);
+export function validateHookSubcommand(subcommand: unknown): asserts subcommand is string {
+  hookSubcommandSchema.parse(subcommand);
 }

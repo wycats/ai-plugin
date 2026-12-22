@@ -1,8 +1,0 @@
-{
-  "type": "policy",
-  "name": "native-ts-enforcement",
-  "events": ["PreToolUse"],
-  "tool": "terminal",
-  "script": "enforce-native-ts.ts",
-  "timeout": 5
-}

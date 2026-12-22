@@ -17,10 +17,10 @@ unless the user names another project. Establish the absolute project path befor
 running the installer, and quote it as one shell argument. If the intended project
 is ambiguous, resolve that with the user before writing.
 
-The installer is `${CLAUDE_PLUGIN_ROOT}/scripts/claude-guidance.mjs`. Run:
+This command uses the `wycats-plugin` companion binary. Run:
 
 ```sh
-node "${CLAUDE_PLUGIN_ROOT}/scripts/claude-guidance.mjs" <operation> --project <absolute-project-path> --dry-run
+wycats-plugin claude-guidance <operation> --project <absolute-project-path> --plugin-root "${CLAUDE_PLUGIN_ROOT}" --dry-run
 ```
 
 After a successful preview, run the same command without `--dry-run` to complete

@@ -237,13 +237,30 @@ chat.
 
 ### Hooks and instructions
 
-Hooks enforce mechanical constraints that don't require judgment: blocking `npm` in a pnpm environment, blocking `tsx` when Node runs TypeScript natively. The VS Code environment instruction supplies development conventions for matching files. A generated session-start hook delivers persistent instructions (`Building together` and `Operational guardrails`) in Codex and VS Code Local sessions. Claude Code loads the persistent guidance through an [explicit project import](docs/setup.md#claude-code-persistent-guidance); see [delivery and limits](docs/persistent-guidance.md).
-
-A tool-call logging hook records every tool invocation as JSONL, providing an audit trail of what the agent actually did.
+Authored hooks and persistent-context runtime commands dispatch through the
+`wycats-plugin` companion binary (no Node.js runtime required on end-user
+machines). The `publish-guard` hook prompts for explicit confirmation before
+direct package or release publication commands (`npm publish`, `cargo publish`,
+`gh release create`, etc.) across Antigravity, Claude Code, and VS Code Local.
+The VS Code environment instruction supplies development conventions for
+matching files. A generated `SessionStart` hook delivers persistent instructions
+(`Building together` and `Operational guardrails`) in Codex and VS Code Local
+sessions. Claude Code loads the persistent guidance through an
+[explicit project import](docs/setup.md#claude-code-persistent-guidance); see
+[delivery and limits](docs/persistent-guidance.md).
 
 ## Setup
 
-Choose the route for the application where you work. Antigravity and Codex can
+Install the `wycats-plugin` companion binary once on any machine that runs
+plugin hooks, Codex/VS Code session-start delivery, or Claude project setup:
+
+- **macOS / Linux:**
+  ```sh
+  curl --proto '=https' --tlsv1.2 -LsSf https://github.com/wycats/ai-plugin/releases/latest/download/wycats-plugin-installer.sh | sh
+  ```
+- **Windows:** install the `.msi` (or portable `.zip`) from the [latest GitHub Release](https://github.com/wycats/ai-plugin/releases/latest), or run `wycats-plugin doctor` after installation to confirm `PATH` and detected host plugins.
+
+Then choose the route for the application where you work. Antigravity and Codex can
 install the published package directly. The [local build](#build-locally) below
 lets you configure the plugin for your environment or work on its resources.
 
@@ -372,7 +389,7 @@ writes runtime projections to `out/wycats/` for VS Code,
 | VS Code     | Agents, workflow skills, hidden stances, instructions, and hooks |
 | Claude Code | Agents, workflow skills, stances materialized as hidden skills, and hooks |
 | Codex       | Workflow skills and stances, plus the persistent-context hook; agents are packaged as reference material |
-| Antigravity | Workflow skills and stances, native agents, always-on persistent rules, and MCP configuration; authored policy hooks omitted |
+| Antigravity | Workflow skills and stances, native agents, always-on persistent rules, `hooks.json` (`publish-guard` via `wycats-plugin`), and MCP configuration |
 | Pi          | Public Recon workflow, private canonical stances, and the `wycats-recon` pi-subagents profile |
 
 The first Pi package is intentionally bounded to Recon. Its delegated profile

@@ -102,7 +102,7 @@ void test("invalid config and hook inputs preserve the previous generated output
     const sentinel = join(root, "out/wycats/previous.txt");
     await writeFile(sentinel, "previous build");
     const config = { target: "vscode", models: {}, toolGroups: {} };
-    const manifest = { type: "policy", name: "test", events: ["PreToolUse"], script: "enforce-pnpm.ts" };
+    const manifest = { type: "policy", name: "test", events: ["PreToolUse"], subcommand: "publish-guard" };
     const build = () => exec(process.execPath, [join(root, "scripts/build.ts")], { cwd: root });
 
     await writeFile(join(root, "config.json"), JSON.stringify({ ...config, models: [] }));
@@ -110,7 +110,7 @@ void test("invalid config and hook inputs preserve the previous generated output
     assert.equal(await readFile(sentinel, "utf8"), "previous build");
     await writeFile(join(root, "config.json"), JSON.stringify(config));
 
-    for (const change of [{ events: "PreToolUse" }, { script: "../outside.ts" }, { script: "missing.ts" }]) {
+    for (const change of [{ events: "PreToolUse" }, { subcommand: "../outside" }, { subcommand: "Invalid_Name" }]) {
       await writeFile(join(root, "hooks/test.json"), JSON.stringify({ ...manifest, ...change }));
       await assert.rejects(build(), /hooks[/\\]test\.json/);
       assert.equal(await readFile(sentinel, "utf8"), "previous build");
