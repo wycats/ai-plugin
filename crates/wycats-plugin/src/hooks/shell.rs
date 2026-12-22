@@ -1,8 +1,8 @@
 use std::io::Cursor;
 
 use brush_parser::ast::{
-    self, AndOr, Command, CommandPrefixOrSuffixItem, CompoundCommand, CompoundList, Pipeline,
-    SimpleCommand, Word,
+    self, AndOr, Command, CommandPrefixOrSuffixItem, CompoundCommand, CompoundList, SimpleCommand,
+    Word,
 };
 use brush_parser::word::{self, WordPiece, WordPieceWithSource};
 use brush_parser::{Parser, ParserOptions};
@@ -113,22 +113,17 @@ impl Extractor {
 
     fn walk_compound_list(&mut self, list: &CompoundList) {
         for item in &list.0 {
-            self.walk_and_or_list(&item.0);
-        }
-    }
-
-    fn walk_and_or_list(&mut self, list: &ast::AndOrList) {
-        self.walk_pipeline(&list.first);
-        for additional in &list.additional {
-            match additional {
-                AndOr::And(pipeline) | AndOr::Or(pipeline) => self.walk_pipeline(pipeline),
+            let and_or = &item.0;
+            let pipelines = std::iter::once(&and_or.first).chain(and_or.additional.iter().map(
+                |branch| match branch {
+                    AndOr::And(pipeline) | AndOr::Or(pipeline) => pipeline,
+                },
+            ));
+            for pipeline in pipelines {
+                for cmd in &pipeline.seq {
+                    self.walk_command(cmd);
+                }
             }
-        }
-    }
-
-    fn walk_pipeline(&mut self, pipeline: &Pipeline) {
-        for cmd in &pipeline.seq {
-            self.walk_command(cmd);
         }
     }
 
@@ -168,7 +163,7 @@ impl Extractor {
                 // Only unquoted heredocs undergo parameter/command expansion;
                 // quoted heredocs (`<<'EOF'`) are literal text and stay ignored.
                 if heredoc.requires_expansion {
-                    self.scan_heredoc_text(&heredoc.doc.value);
+                    self.scan_text(&heredoc.doc.value, true);
                 }
             }
             ast::IoRedirect::HereString(_, word) | ast::IoRedirect::OutputAndError(word, _) => {
@@ -211,7 +206,7 @@ impl Extractor {
                     .into_iter()
                     .flatten()
                 {
-                    self.scan_heredoc_text(&expr.value);
+                    self.scan_text(&expr.value, true);
                 }
                 self.walk_compound_list(&clause.body.list);
             }
@@ -243,7 +238,7 @@ impl Extractor {
                 self.walk_compound_list(&clause.1.list);
             }
             CompoundCommand::Coprocess(coproc) => self.walk_command(&coproc.body),
-            CompoundCommand::Arithmetic(arith) => self.scan_heredoc_text(&arith.expr.value),
+            CompoundCommand::Arithmetic(arith) => self.scan_text(&arith.expr.value, true),
             CompoundCommand::ExtendedTest(test) => self.walk_extended_test(&test.expr),
         }
     }
@@ -311,136 +306,68 @@ impl Extractor {
         let _ = self.resolve_word(word);
     }
 
-    fn scan_word_text(&mut self, text: &str) {
+    /// Scan text for embedded command substitutions. When `in_double_quotes` is
+    /// true, expansion matches double-quoted / unquoted heredoc / arithmetic
+    /// contexts (`$`, backticks, and `\` expand; `'` is literal).
+    fn scan_text(&mut self, text: &str, in_double_quotes: bool) {
         self.nested(|e| {
-            if let Ok(pieces) = word::parse(text, &e.options) {
+            let parsed = if in_double_quotes {
+                word::parse_heredoc(text, &e.options)
+            } else {
+                word::parse(text, &e.options)
+            };
+            if let Ok(pieces) = parsed {
                 let mut ignored = String::new();
-                e.collect_word_pieces(text, &pieces, false, &mut ignored);
-            }
-        });
-    }
-
-    /// Scan text whose expansion rules match double-quoted / unquoted heredoc
-    /// or arithmetic contexts (`$`, backticks, and `\` expand; `'` is literal).
-    fn scan_heredoc_text(&mut self, text: &str) {
-        self.nested(|e| {
-            if let Ok(pieces) = word::parse_heredoc(text, &e.options) {
-                let mut ignored = String::new();
-                e.collect_word_pieces(text, &pieces, true, &mut ignored);
+                e.collect_word_pieces(text, &pieces, in_double_quotes, &mut ignored);
             }
         });
     }
 
     fn scan_parameter_expr(&mut self, expr: &word::ParameterExpr, in_double_quotes: bool) {
+        use word::ParameterExpr as PE;
+
         let scan_param = |e: &mut Self, param: &word::Parameter| {
             if let word::Parameter::NamedWithIndex { index, .. } = param {
-                e.scan_heredoc_text(index);
-            }
-        };
-        let scan_subword = |e: &mut Self, text: &str| {
-            if in_double_quotes {
-                e.scan_heredoc_text(text);
-            } else {
-                e.scan_word_text(text);
+                e.scan_text(index, true);
             }
         };
 
         match expr {
-            word::ParameterExpr::Parameter { parameter, .. }
-            | word::ParameterExpr::ParameterLength { parameter, .. }
-            | word::ParameterExpr::Transform { parameter, .. } => {
-                scan_param(self, parameter);
-            }
-            word::ParameterExpr::UseDefaultValues {
-                parameter,
-                default_value: value,
-                ..
-            }
-            | word::ParameterExpr::AssignDefaultValues {
-                parameter,
-                default_value: value,
-                ..
-            }
-            | word::ParameterExpr::IndicateErrorIfNullOrUnset {
-                parameter,
-                error_message: value,
-                ..
-            }
-            | word::ParameterExpr::UseAlternativeValue {
-                parameter,
-                alternative_value: value,
-                ..
-            }
-            | word::ParameterExpr::RemoveSmallestSuffixPattern {
-                parameter,
-                pattern: value,
-                ..
-            }
-            | word::ParameterExpr::RemoveLargestSuffixPattern {
-                parameter,
-                pattern: value,
-                ..
-            }
-            | word::ParameterExpr::RemoveSmallestPrefixPattern {
-                parameter,
-                pattern: value,
-                ..
-            }
-            | word::ParameterExpr::RemoveLargestPrefixPattern {
-                parameter,
-                pattern: value,
-                ..
-            }
-            | word::ParameterExpr::UppercaseFirstChar {
-                parameter,
-                pattern: value,
-                ..
-            }
-            | word::ParameterExpr::UppercasePattern {
-                parameter,
-                pattern: value,
-                ..
-            }
-            | word::ParameterExpr::LowercaseFirstChar {
-                parameter,
-                pattern: value,
-                ..
-            }
-            | word::ParameterExpr::LowercasePattern {
-                parameter,
-                pattern: value,
-                ..
-            } => {
-                scan_param(self, parameter);
-                if let Some(text) = value {
-                    scan_subword(self, text);
+            PE::Parameter { parameter: p, .. }
+            | PE::ParameterLength { parameter: p, .. }
+            | PE::Transform { parameter: p, .. } => scan_param(self, p),
+            PE::UseDefaultValues { parameter: p, default_value: v, .. }
+            | PE::AssignDefaultValues { parameter: p, default_value: v, .. }
+            | PE::IndicateErrorIfNullOrUnset { parameter: p, error_message: v, .. }
+            | PE::UseAlternativeValue { parameter: p, alternative_value: v, .. }
+            | PE::RemoveSmallestSuffixPattern { parameter: p, pattern: v, .. }
+            | PE::RemoveLargestSuffixPattern { parameter: p, pattern: v, .. }
+            | PE::RemoveSmallestPrefixPattern { parameter: p, pattern: v, .. }
+            | PE::RemoveLargestPrefixPattern { parameter: p, pattern: v, .. }
+            | PE::UppercaseFirstChar { parameter: p, pattern: v, .. }
+            | PE::UppercasePattern { parameter: p, pattern: v, .. }
+            | PE::LowercaseFirstChar { parameter: p, pattern: v, .. }
+            | PE::LowercasePattern { parameter: p, pattern: v, .. } => {
+                scan_param(self, p);
+                if let Some(text) = v {
+                    self.scan_text(text, in_double_quotes);
                 }
             }
-            word::ParameterExpr::Substring {
-                parameter,
-                offset,
-                length,
-                ..
-            } => {
-                scan_param(self, parameter);
-                self.scan_heredoc_text(&offset.value);
+            PE::Substring { parameter: p, offset, length, .. } => {
+                scan_param(self, p);
+                self.scan_text(&offset.value, true);
                 if let Some(len) = length {
-                    self.scan_heredoc_text(&len.value);
+                    self.scan_text(&len.value, true);
                 }
             }
-            word::ParameterExpr::ReplaceSubstring {
-                parameter,
-                pattern,
-                replacement,
-                ..
-            } => {
-                scan_param(self, parameter);
-                scan_subword(self, pattern);
+            PE::ReplaceSubstring { parameter: p, pattern, replacement, .. } => {
+                scan_param(self, p);
+                self.scan_text(pattern, in_double_quotes);
                 if let Some(rep) = replacement {
-                    scan_subword(self, rep);
+                    self.scan_text(rep, in_double_quotes);
                 }
             }
-            word::ParameterExpr::VariableNames { .. } | word::ParameterExpr::MemberKeys { .. } => {}
+            PE::VariableNames { .. } | PE::MemberKeys { .. } => {}
         }
     }
 
@@ -485,21 +412,15 @@ impl Extractor {
                     buf.push_str("$()");
                 }
                 WordPiece::ParameterExpansion(expr) => {
-                    if let Some(raw) = source.get(item.start_index..item.end_index) {
-                        buf.push_str(raw);
-                    }
+                    buf.push_str(source.get(item.start_index..item.end_index).unwrap_or(""));
                     self.scan_parameter_expr(expr, in_double_quotes);
                 }
                 WordPiece::ArithmeticExpression(expr) => {
-                    if let Some(raw) = source.get(item.start_index..item.end_index) {
-                        buf.push_str(raw);
-                    }
-                    self.scan_heredoc_text(&expr.value);
+                    buf.push_str(source.get(item.start_index..item.end_index).unwrap_or(""));
+                    self.scan_text(&expr.value, true);
                 }
                 WordPiece::TildeExpansion(_) => {
-                    if let Some(raw) = source.get(item.start_index..item.end_index) {
-                        buf.push_str(raw);
-                    }
+                    buf.push_str(source.get(item.start_index..item.end_index).unwrap_or(""));
                 }
             }
         }
@@ -596,37 +517,23 @@ impl Extractor {
     }
 
     fn unwrap_package_runner(&mut self, args: &[String]) {
-        match scan_script_or_argv(PACKAGE_RUNNER_OPTS, args, &["-c", "--call"]) {
-            ScriptOrArgv::Script(Some(script)) => self.nested(|e| e.extract(script)),
-            ScriptOrArgv::Script(None) => {}
-            ScriptOrArgv::Argv(inner) if !inner.is_empty() => {
-                // Strip scope and version specifier (e.g. `@vscode/vsce@latest` -> `vsce`).
-                let mut owned = inner.to_vec();
-                owned[0] = strip_package_version(&owned[0]);
-                self.nested(|e| e.record_argv(owned));
+        let mut scanner = PACKAGE_RUNNER_OPTS.scan(args);
+        while let Some(opt) = scanner.next_option() {
+            if let Some(script) = opt.match_value(&["-c", "--call"]) {
+                if let Some(script) = script {
+                    self.nested(|e| e.extract(script));
+                }
+                return;
             }
-            ScriptOrArgv::Argv(_) => {}
+        }
+        let inner = scanner.remaining();
+        if !inner.is_empty() {
+            // Strip scope and version specifier (e.g. `@vscode/vsce@latest` -> `vsce`).
+            let mut owned = inner.to_vec();
+            owned[0] = strip_package_version(&owned[0]);
+            self.nested(|e| e.record_argv(owned));
         }
     }
-}
-
-enum ScriptOrArgv<'a> {
-    Script(Option<&'a str>),
-    Argv(&'a [String]),
-}
-
-fn scan_script_or_argv<'a>(
-    spec: OptionSpec,
-    args: &'a [String],
-    script_flags: &[&str],
-) -> ScriptOrArgv<'a> {
-    let mut scanner = spec.scan(args);
-    while let Some(opt) = scanner.next_option() {
-        if let Some(script) = opt.match_value(script_flags) {
-            return ScriptOrArgv::Script(script);
-        }
-    }
-    ScriptOrArgv::Argv(scanner.remaining())
 }
 
 fn is_windows_drive_path(raw: &str) -> bool {
@@ -671,74 +578,22 @@ fn extract_shell_c_script(args: &[String]) -> Option<&str> {
     None
 }
 
-/// Split an `env -S` string into argv tokens, honoring single quotes, double
-/// quotes, and backslash escapes without interpreting shell control operators.
+/// Split an `env -S` string into argv tokens, honoring quotes and backslash
+/// escapes without interpreting shell control operators.
 fn split_env_string(input: &str) -> Vec<String> {
-    enum Quote {
-        None,
-        Single,
-        Double,
-    }
-
-    let mut tokens = Vec::new();
-    let mut current = String::new();
-    let mut quote = Quote::None;
-    let mut chars = input.chars();
-
-    while let Some(ch) = chars.next() {
-        match quote {
-            Quote::Single => {
-                if ch == '\'' {
-                    quote = Quote::None;
-                } else {
-                    current.push(ch);
-                }
-            }
-            Quote::Double => {
-                if ch == '"' {
-                    quote = Quote::None;
-                } else if ch == '\\' {
-                    if let Some(next) = chars.next() {
-                        current.push(next);
-                    }
-                } else {
-                    current.push(ch);
-                }
-            }
-            Quote::None => match ch {
-                '\'' => quote = Quote::Single,
-                '"' => quote = Quote::Double,
-                '\\' => {
-                    if let Some(next) = chars.next() {
-                        current.push(next);
-                    }
-                }
-                c if c.is_whitespace() => {
-                    if !current.is_empty() {
-                        tokens.push(std::mem::take(&mut current));
-                    }
-                }
-                _ => current.push(ch),
-            },
-        }
-    }
-    if !current.is_empty() {
-        tokens.push(current);
-    }
-    tokens
-}
-
-fn strip_simple_quotes(s: &str) -> String {
-    s.strip_prefix('\'')
-        .and_then(|rest| rest.strip_suffix('\''))
-        .or_else(|| s.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')))
-        .unwrap_or(s)
-        .to_string()
+    split_quoted(input, false)
+        .into_iter()
+        .next()
+        .unwrap_or_default()
 }
 
 /// Conservative quote-aware command splitter used only when `brush-parser`
 /// rejects non-POSIX input (for example PowerShell or cmd.exe syntax on Windows).
 fn fallback_split(input: &str) -> Vec<Vec<String>> {
+    split_quoted(input, true)
+}
+
+fn split_quoted(input: &str, split_commands: bool) -> Vec<Vec<String>> {
     enum Quote {
         None,
         Single,
@@ -746,8 +601,8 @@ fn fallback_split(input: &str) -> Vec<Vec<String>> {
     }
 
     let mut commands: Vec<Vec<String>> = Vec::new();
-    let mut current_cmd: Vec<String> = Vec::new();
-    let mut current_tok = String::new();
+    let mut cmd: Vec<String> = Vec::new();
+    let mut tok = String::new();
     let mut quote = Quote::None;
     let mut chars = input.chars().peekable();
 
@@ -769,7 +624,7 @@ fn fallback_split(input: &str) -> Vec<Vec<String>> {
                 if ch == '\'' {
                     quote = Quote::None;
                 } else {
-                    current_tok.push(ch);
+                    tok.push(ch);
                 }
             }
             Quote::Double => {
@@ -777,42 +632,55 @@ fn fallback_split(input: &str) -> Vec<Vec<String>> {
                     quote = Quote::None;
                 } else if ch == '\\' {
                     if let Some(next) = chars.next() {
-                        current_tok.push(next);
+                        tok.push(next);
                     }
                 } else {
-                    current_tok.push(ch);
+                    tok.push(ch);
                 }
             }
             Quote::None => match ch {
                 '\'' => quote = Quote::Single,
                 '"' => quote = Quote::Double,
-                '#' if current_tok.is_empty() => {
+                // Preserve literal backslashes in Windows fallback commands,
+                // while honoring POSIX backslash escapes in `env -S`.
+                '\\' if !split_commands => {
+                    if let Some(next) = chars.next() {
+                        tok.push(next);
+                    }
+                }
+                '#' if split_commands && tok.is_empty() => {
                     for next in chars.by_ref() {
                         if next == '\n' {
                             break;
                         }
                     }
-                    flush_cmd(&mut current_tok, &mut current_cmd, &mut commands);
+                    flush_cmd(&mut tok, &mut cmd, &mut commands);
                 }
-                ';' | '\n' | '\r' => {
-                    flush_cmd(&mut current_tok, &mut current_cmd, &mut commands);
+                ';' | '\n' | '\r' if split_commands => {
+                    flush_cmd(&mut tok, &mut cmd, &mut commands);
                 }
-                '&' | '|' => {
+                '&' | '|' if split_commands => {
                     if chars.peek() == Some(&ch) {
                         chars.next();
                     }
-                    flush_cmd(&mut current_tok, &mut current_cmd, &mut commands);
+                    flush_cmd(&mut tok, &mut cmd, &mut commands);
                 }
-                c if c.is_whitespace() => {
-                    flush_tok(&mut current_tok, &mut current_cmd);
-                }
-                _ => current_tok.push(ch),
+                c if c.is_whitespace() => flush_tok(&mut tok, &mut cmd),
+                _ => tok.push(ch),
             },
         }
     }
 
-    flush_cmd(&mut current_tok, &mut current_cmd, &mut commands);
+    flush_cmd(&mut tok, &mut cmd, &mut commands);
     commands
+}
+
+fn strip_simple_quotes(s: &str) -> String {
+    s.strip_prefix('\'')
+        .and_then(|rest| rest.strip_suffix('\''))
+        .or_else(|| s.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')))
+        .unwrap_or(s)
+        .to_string()
 }
 
 #[cfg(test)]

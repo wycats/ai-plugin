@@ -47,14 +47,14 @@ impl<T> IoResultExt<T> for serde_json::Result<T> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct GuidanceContents {
+pub(super) struct GuidanceContents {
     pub claude: Option<String>,
     pub body: Option<String>,
     pub record: Option<String>,
 }
 
 #[derive(Debug, Clone)]
-pub struct GuidancePaths {
+pub(super) struct GuidancePaths {
     pub root: PathBuf,
     pub directory: PathBuf,
     pub pending: PathBuf,
@@ -64,7 +64,7 @@ pub struct GuidancePaths {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub enum PathKind {
+pub(super) enum PathKind {
     File,
     Directory,
 }
@@ -145,7 +145,7 @@ impl Drop for LockGuard {
 /// Own recovery, the subsequent snapshot, and the requested operation together.
 /// The journal survives interruption; the separate lock is never reclaimed from
 /// a PID check, since another process could acquire it between check and removal.
-pub fn with_guidance_operation<T, E, F>(
+pub(super) fn with_guidance_operation<T, E, F>(
     paths: &GuidancePaths,
     dry_run: bool,
     run: F,
@@ -224,7 +224,7 @@ fn occupied_operation(lock: &Path, text: Option<&str>) -> GuidanceFileError {
     ))
 }
 
-pub fn check_path(path: &Path, kind: PathKind) -> Result<(), GuidanceFileError> {
+pub(super) fn check_path(path: &Path, kind: PathKind) -> Result<(), GuidanceFileError> {
     let meta = match fs::symlink_metadata(path) {
         Ok(meta) => meta,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -244,7 +244,7 @@ pub fn check_path(path: &Path, kind: PathKind) -> Result<(), GuidanceFileError> 
     Ok(())
 }
 
-pub fn read_optional(path: &Path) -> Result<Option<String>, GuidanceFileError> {
+fn read_optional(path: &Path) -> Result<Option<String>, GuidanceFileError> {
     check_path(path, PathKind::File)?;
     match fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),
@@ -253,7 +253,7 @@ pub fn read_optional(path: &Path) -> Result<Option<String>, GuidanceFileError> {
     }
 }
 
-pub fn read_contents(paths: &GuidancePaths) -> Result<GuidanceContents, GuidanceFileError> {
+pub(super) fn read_contents(paths: &GuidancePaths) -> Result<GuidanceContents, GuidanceFileError> {
     Ok(GuidanceContents {
         claude: read_optional(&paths.claude)?,
         body: read_optional(&paths.body)?,
@@ -261,7 +261,7 @@ pub fn read_contents(paths: &GuidancePaths) -> Result<GuidanceContents, Guidance
     })
 }
 
-pub fn resume_pending_change(
+pub(super) fn resume_pending_change(
     paths: &GuidancePaths,
     dry_run: bool,
 ) -> Result<(), GuidanceFileError> {
@@ -295,7 +295,7 @@ pub fn resume_pending_change(
     apply_change(paths, &pending)
 }
 
-pub fn commit_change(
+pub(super) fn commit_change(
     paths: &GuidancePaths,
     before: GuidanceContents,
     after: GuidanceContents,
@@ -344,7 +344,7 @@ fn apply_change(paths: &GuidancePaths, pending: &PendingChange) -> Result<(), Gu
     remove_if_exists(&paths.pending)
 }
 
-pub fn save_recovery_copy(
+pub(super) fn save_recovery_copy(
     paths: &GuidancePaths,
     contents: &GuidanceContents,
 ) -> Result<PathBuf, GuidanceFileError> {
@@ -414,7 +414,7 @@ fn remove_if_exists(path: &Path) -> Result<(), GuidanceFileError> {
 /// Scopes the crate's sole `unsafe` FFI call to this query.
 #[cfg(unix)]
 #[allow(unsafe_code)]
-pub fn process_is_running(pid: u32) -> bool {
+fn process_is_running(pid: u32) -> bool {
     let Ok(pid_t) = libc::pid_t::try_from(pid) else {
         return false;
     };
@@ -431,7 +431,7 @@ pub fn process_is_running(pid: u32) -> bool {
 
 #[cfg(windows)]
 #[allow(unsafe_code)]
-pub fn process_is_running(pid: u32) -> bool {
+fn process_is_running(pid: u32) -> bool {
     use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
     use windows_sys::Win32::System::Threading::{
         GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,

@@ -1,7 +1,9 @@
-pub mod files;
+mod files;
+
+pub use files::GuidanceFileError;
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -11,9 +13,8 @@ use crate::session_start::{
     SessionStartError, canonicalize_clean, render_persistent_instructions, resolve_plugin_root,
 };
 use files::{
-    GuidanceContents, GuidanceFileError, GuidancePaths, IoResultExt, PathKind, check_path,
-    commit_change, read_contents, resume_pending_change, save_recovery_copy,
-    with_guidance_operation,
+    GuidanceContents, GuidancePaths, IoResultExt, PathKind, check_path, commit_change,
+    read_contents, resume_pending_change, save_recovery_copy, with_guidance_operation,
 };
 
 const MARKER: &str = "<!-- wycats:persistent-instructions -->";
@@ -262,7 +263,7 @@ fn repaired_import(
     let before = &text[..start];
     let after_closing = &text[closing + CLOSING_MARKER.len()..];
     let after = after_closing.strip_prefix('\n').unwrap_or(after_closing);
-    if format!("{before}{after}").contains(IMPORT_LINE) {
+    if before.contains(IMPORT_LINE) || after.contains(IMPORT_LINE) {
         return Err(GuidanceError::Message(
             "An additional guidance import exists outside the marked block. Reconcile it in CLAUDE.md before running repair."
                 .to_string(),
@@ -346,12 +347,7 @@ fn rendered_guidance(plugin_root: &Path) -> Result<String, GuidanceError> {
 }
 
 fn digest(text: &str) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::with_capacity(64);
-    for byte in Sha256::digest(text.as_bytes()) {
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
+    format!("{:x}", Sha256::digest(text.as_bytes()))
 }
 
 fn is_lowercase_sha256(s: &str) -> bool {
@@ -378,16 +374,10 @@ fn has_import_trace(text: Option<&str>) -> bool {
     })
 }
 
-/// Expose path lookup for `doctor` and tests.
-pub fn guidance_record_path(project: &Path) -> PathBuf {
-    project
-        .join(".claude")
-        .join("wycats")
-        .join("installation.json")
-}
-
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::*;
 
     fn setup_fixture() -> (tempfile::TempDir, PathBuf, PathBuf) {
