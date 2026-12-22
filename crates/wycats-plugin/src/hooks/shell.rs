@@ -135,8 +135,62 @@ impl Extractor {
     fn walk_command(&mut self, cmd: &Command) {
         match cmd {
             Command::Simple(simple) => self.walk_simple_command(simple),
-            Command::Compound(compound, _redirects) => self.walk_compound_command(compound),
-            Command::Function(func) => self.walk_compound_command(&func.body.0),
+            Command::Compound(compound, redirects) => {
+                self.walk_compound_command(compound);
+                self.walk_redirects(redirects.as_ref());
+            }
+            Command::Function(func) => {
+                self.walk_compound_command(&func.body.0);
+                self.walk_redirects(func.body.1.as_ref());
+            }
+        }
+    }
+
+    fn walk_redirects(&mut self, redirects: Option<&ast::RedirectList>) {
+        if let Some(redirects) = redirects {
+            for redirect in &redirects.0 {
+                self.walk_io_redirect(redirect);
+            }
+        }
+    }
+
+    fn walk_io_redirect(&mut self, redirect: &ast::IoRedirect) {
+        match redirect {
+            ast::IoRedirect::File(_, _, target) => match target {
+                ast::IoFileRedirectTarget::Filename(word)
+                | ast::IoFileRedirectTarget::Duplicate(word) => self.scan_word(word),
+                ast::IoFileRedirectTarget::ProcessSubstitution(_, subshell) => {
+                    self.walk_compound_list(&subshell.list);
+                }
+                ast::IoFileRedirectTarget::Fd(_) => {}
+            },
+            ast::IoRedirect::HereDocument(_, heredoc) => {
+                // Only unquoted heredocs undergo parameter/command expansion;
+                // quoted heredocs (`<<'EOF'`) are literal text and stay ignored.
+                if heredoc.requires_expansion {
+                    self.scan_heredoc_text(&heredoc.doc.value);
+                }
+            }
+            ast::IoRedirect::HereString(_, word) | ast::IoRedirect::OutputAndError(word, _) => {
+                self.scan_word(word);
+            }
+        }
+    }
+
+    fn walk_extended_test(&mut self, expr: &ast::ExtendedTestExpr) {
+        match expr {
+            ast::ExtendedTestExpr::And(lhs, rhs) | ast::ExtendedTestExpr::Or(lhs, rhs) => {
+                self.walk_extended_test(lhs);
+                self.walk_extended_test(rhs);
+            }
+            ast::ExtendedTestExpr::Not(inner) | ast::ExtendedTestExpr::Parenthesized(inner) => {
+                self.walk_extended_test(inner);
+            }
+            ast::ExtendedTestExpr::UnaryTest(_, word) => self.scan_word(word),
+            ast::ExtendedTestExpr::BinaryTest(_, lhs, rhs) => {
+                self.scan_word(lhs);
+                self.scan_word(rhs);
+            }
         }
     }
 
@@ -153,6 +207,12 @@ impl Extractor {
                 self.walk_compound_list(&clause.body.list);
             }
             CompoundCommand::ArithmeticForClause(clause) => {
+                for expr in [&clause.initializer, &clause.condition, &clause.updater]
+                    .into_iter()
+                    .flatten()
+                {
+                    self.scan_heredoc_text(&expr.value);
+                }
                 self.walk_compound_list(&clause.body.list);
             }
             CompoundCommand::CaseClause(clause) => {
@@ -180,7 +240,8 @@ impl Extractor {
                 self.walk_compound_list(&clause.1.list);
             }
             CompoundCommand::Coprocess(coproc) => self.walk_command(&coproc.body),
-            CompoundCommand::Arithmetic(_) | CompoundCommand::ExtendedTest(_) => {}
+            CompoundCommand::Arithmetic(arith) => self.scan_heredoc_text(&arith.expr.value),
+            CompoundCommand::ExtendedTest(test) => self.walk_extended_test(&test.expr),
         }
     }
 
@@ -206,7 +267,9 @@ impl Extractor {
                     CommandPrefixOrSuffixItem::ProcessSubstitution(_, subshell) => {
                         self.walk_compound_list(&subshell.list);
                     }
-                    CommandPrefixOrSuffixItem::IoRedirect(_) => {}
+                    CommandPrefixOrSuffixItem::IoRedirect(redirect) => {
+                        self.walk_io_redirect(redirect);
+                    }
                 }
             }
         }
@@ -236,13 +299,146 @@ impl Extractor {
             CommandPrefixOrSuffixItem::ProcessSubstitution(_, subshell) => {
                 self.walk_compound_list(&subshell.list);
             }
-            CommandPrefixOrSuffixItem::IoRedirect(_) => {}
+            CommandPrefixOrSuffixItem::IoRedirect(redirect) => self.walk_io_redirect(redirect),
         }
     }
 
     /// Scan a word for embedded command substitutions when its resolved text is not needed.
     fn scan_word(&mut self, word: &Word) {
         let _ = self.resolve_word(word);
+    }
+
+    fn scan_word_text(&mut self, text: &str) {
+        self.nested(|e| {
+            if let Ok(pieces) = word::parse(text, &e.options) {
+                let mut ignored = String::new();
+                e.collect_word_pieces(text, &pieces, false, &mut ignored);
+            }
+        });
+    }
+
+    /// Scan text whose expansion rules match double-quoted / unquoted heredoc
+    /// or arithmetic contexts (`$`, backticks, and `\` expand; `'` is literal).
+    fn scan_heredoc_text(&mut self, text: &str) {
+        self.nested(|e| {
+            if let Ok(pieces) = word::parse_heredoc(text, &e.options) {
+                let mut ignored = String::new();
+                e.collect_word_pieces(text, &pieces, true, &mut ignored);
+            }
+        });
+    }
+
+    fn scan_parameter_expr(&mut self, expr: &word::ParameterExpr, in_double_quotes: bool) {
+        let scan_param = |e: &mut Self, param: &word::Parameter| {
+            if let word::Parameter::NamedWithIndex { index, .. } = param {
+                e.scan_heredoc_text(index);
+            }
+        };
+        let scan_subword = |e: &mut Self, text: &str| {
+            if in_double_quotes {
+                e.scan_heredoc_text(text);
+            } else {
+                e.scan_word_text(text);
+            }
+        };
+
+        match expr {
+            word::ParameterExpr::Parameter { parameter, .. }
+            | word::ParameterExpr::ParameterLength { parameter, .. }
+            | word::ParameterExpr::Transform { parameter, .. } => {
+                scan_param(self, parameter);
+            }
+            word::ParameterExpr::UseDefaultValues {
+                parameter,
+                default_value: value,
+                ..
+            }
+            | word::ParameterExpr::AssignDefaultValues {
+                parameter,
+                default_value: value,
+                ..
+            }
+            | word::ParameterExpr::IndicateErrorIfNullOrUnset {
+                parameter,
+                error_message: value,
+                ..
+            }
+            | word::ParameterExpr::UseAlternativeValue {
+                parameter,
+                alternative_value: value,
+                ..
+            }
+            | word::ParameterExpr::RemoveSmallestSuffixPattern {
+                parameter,
+                pattern: value,
+                ..
+            }
+            | word::ParameterExpr::RemoveLargestSuffixPattern {
+                parameter,
+                pattern: value,
+                ..
+            }
+            | word::ParameterExpr::RemoveSmallestPrefixPattern {
+                parameter,
+                pattern: value,
+                ..
+            }
+            | word::ParameterExpr::RemoveLargestPrefixPattern {
+                parameter,
+                pattern: value,
+                ..
+            }
+            | word::ParameterExpr::UppercaseFirstChar {
+                parameter,
+                pattern: value,
+                ..
+            }
+            | word::ParameterExpr::UppercasePattern {
+                parameter,
+                pattern: value,
+                ..
+            }
+            | word::ParameterExpr::LowercaseFirstChar {
+                parameter,
+                pattern: value,
+                ..
+            }
+            | word::ParameterExpr::LowercasePattern {
+                parameter,
+                pattern: value,
+                ..
+            } => {
+                scan_param(self, parameter);
+                if let Some(text) = value {
+                    scan_subword(self, text);
+                }
+            }
+            word::ParameterExpr::Substring {
+                parameter,
+                offset,
+                length,
+                ..
+            } => {
+                scan_param(self, parameter);
+                self.scan_heredoc_text(&offset.value);
+                if let Some(len) = length {
+                    self.scan_heredoc_text(&len.value);
+                }
+            }
+            word::ParameterExpr::ReplaceSubstring {
+                parameter,
+                pattern,
+                replacement,
+                ..
+            } => {
+                scan_param(self, parameter);
+                scan_subword(self, pattern);
+                if let Some(rep) = replacement {
+                    scan_subword(self, rep);
+                }
+            }
+            word::ParameterExpr::VariableNames { .. } | word::ParameterExpr::MemberKeys { .. } => {}
+        }
     }
 
     fn resolve_word(&mut self, word: &Word) -> String {
@@ -254,7 +450,7 @@ impl Extractor {
         match word::parse(&word.value, &self.options) {
             Ok(pieces) => {
                 let mut resolved = String::new();
-                self.collect_word_pieces(&word.value, &pieces, &mut resolved);
+                self.collect_word_pieces(&word.value, &pieces, false, &mut resolved);
                 resolved
             }
             Err(_) => strip_simple_quotes(&word.value),
@@ -265,6 +461,7 @@ impl Extractor {
         &mut self,
         source: &str,
         pieces: &[WordPieceWithSource],
+        in_double_quotes: bool,
         buf: &mut String,
     ) {
         for item in pieces {
@@ -277,16 +474,26 @@ impl Extractor {
                 }
                 WordPiece::DoubleQuotedSequence(inner)
                 | WordPiece::GettextDoubleQuotedSequence(inner) => {
-                    self.collect_word_pieces(source, inner, buf);
+                    self.collect_word_pieces(source, inner, true, buf);
                 }
                 WordPiece::CommandSubstitution(cmd)
                 | WordPiece::BackquotedCommandSubstitution(cmd) => {
                     self.nested(|e| e.extract(cmd));
                     buf.push_str("$()");
                 }
-                WordPiece::TildeExpansion(_)
-                | WordPiece::ParameterExpansion(_)
-                | WordPiece::ArithmeticExpression(_) => {
+                WordPiece::ParameterExpansion(expr) => {
+                    if let Some(raw) = source.get(item.start_index..item.end_index) {
+                        buf.push_str(raw);
+                    }
+                    self.scan_parameter_expr(expr, in_double_quotes);
+                }
+                WordPiece::ArithmeticExpression(expr) => {
+                    if let Some(raw) = source.get(item.start_index..item.end_index) {
+                        buf.push_str(raw);
+                    }
+                    self.scan_heredoc_text(&expr.value);
+                }
+                WordPiece::TildeExpansion(_) => {
                     if let Some(raw) = source.get(item.start_index..item.end_index) {
                         buf.push_str(raw);
                     }
@@ -322,11 +529,7 @@ impl Extractor {
 
     fn unwrap_invocation(&mut self, exe: &str, args: &[String]) {
         match exe {
-            "env" => match scan_script_or_argv(ENV_OPTS, args, &["-S", "--split-string"]) {
-                ScriptOrArgv::Script(Some(script)) => self.nested(|e| e.extract(script)),
-                ScriptOrArgv::Script(None) => {}
-                ScriptOrArgv::Argv(inner) => self.unwrap_argv(inner),
-            },
+            "env" => self.unwrap_env(args),
             "sudo" | "doas" => self.unwrap_argv(SUDO_OPTS.skip_to_positional(args)),
             "command" => self.unwrap_command_builtin(args),
             "nohup" => self.unwrap_argv(args),
@@ -357,6 +560,23 @@ impl Extractor {
             }
             _ => {}
         }
+    }
+
+    fn unwrap_env(&mut self, args: &[String]) {
+        let mut scanner = ENV_OPTS.scan(args);
+        while let Some(opt) = scanner.next_option() {
+            if let Some(split_val) = opt.match_value(&["-S", "--split-string"]) {
+                if let Some(script) = split_val {
+                    // `env -S S [ARG]...` splits `S` into arguments and appends
+                    // the remaining trailing arguments before executing.
+                    let mut combined = split_env_string(script);
+                    combined.extend(scanner.remaining().iter().cloned());
+                    self.nested(|e| e.unwrap_env(&combined));
+                }
+                return;
+            }
+        }
+        self.unwrap_argv(scanner.remaining());
     }
 
     fn unwrap_command_builtin(&mut self, args: &[String]) {
@@ -446,6 +666,63 @@ fn extract_shell_c_script(args: &[String]) -> Option<&str> {
         i += 1;
     }
     None
+}
+
+/// Split an `env -S` string into argv tokens, honoring single quotes, double
+/// quotes, and backslash escapes without interpreting shell control operators.
+fn split_env_string(input: &str) -> Vec<String> {
+    enum Quote {
+        None,
+        Single,
+        Double,
+    }
+
+    let mut tokens = Vec::new();
+    let mut current = String::new();
+    let mut quote = Quote::None;
+    let mut chars = input.chars();
+
+    while let Some(ch) = chars.next() {
+        match quote {
+            Quote::Single => {
+                if ch == '\'' {
+                    quote = Quote::None;
+                } else {
+                    current.push(ch);
+                }
+            }
+            Quote::Double => {
+                if ch == '"' {
+                    quote = Quote::None;
+                } else if ch == '\\' {
+                    if let Some(next) = chars.next() {
+                        current.push(next);
+                    }
+                } else {
+                    current.push(ch);
+                }
+            }
+            Quote::None => match ch {
+                '\'' => quote = Quote::Single,
+                '"' => quote = Quote::Double,
+                '\\' => {
+                    if let Some(next) = chars.next() {
+                        current.push(next);
+                    }
+                }
+                c if c.is_whitespace() => {
+                    if !current.is_empty() {
+                        tokens.push(std::mem::take(&mut current));
+                    }
+                }
+                _ => current.push(ch),
+            },
+        }
+    }
+    if !current.is_empty() {
+        tokens.push(current);
+    }
+    tokens
 }
 
 fn strip_simple_quotes(s: &str) -> String {
@@ -579,6 +856,40 @@ mod tests {
     fn unwraps_timeout_after_double_dash_and_env_split_string() {
         let cmds = extract_invocations("timeout -- 30s env -S 'npm publish'");
         assert!(cmds.iter().any(|c| c == &["npm", "publish"]));
+
+        let trailing = extract_invocations("env -S 'npm' publish");
+        assert!(trailing.iter().any(|c| c == &["npm", "publish"]));
+
+        let prefixed = extract_invocations("env -S 'FOO=1 -u HOME npm --prefix pkg' publish");
+        assert!(
+            prefixed
+                .iter()
+                .any(|c| c == &["npm", "--prefix", "pkg", "publish"])
+        );
+    }
+
+    #[test]
+    fn inspects_redirections_expanding_heredocs_and_expansions() {
+        let redir = extract_invocations("cat > \"$(npm publish)\"");
+        assert!(redir.iter().any(|c| c == &["npm", "publish"]));
+
+        let compound_redir = extract_invocations("{ echo hi; } > \"$(cargo publish)\"");
+        assert!(compound_redir.iter().any(|c| c == &["cargo", "publish"]));
+
+        let expanding_heredoc = extract_invocations("cat <<EOF\n$(pnpm publish)\nEOF\n");
+        assert!(expanding_heredoc.iter().any(|c| c == &["pnpm", "publish"]));
+
+        let quoted_heredoc = extract_invocations("cat <<'EOF'\n$(pnpm publish)\nEOF\n");
+        assert!(!quoted_heredoc.iter().any(|c| c == &["pnpm", "publish"]));
+
+        let param_exp = extract_invocations("echo \"${TOKEN:-$(npm publish)}\"");
+        assert!(param_exp.iter().any(|c| c == &["npm", "publish"]));
+
+        let arith_exp = extract_invocations("echo \"$(( $(cargo publish) ))\"");
+        assert!(arith_exp.iter().any(|c| c == &["cargo", "publish"]));
+
+        let ext_test = extract_invocations("[[ $(npm publish) == ok ]]");
+        assert!(ext_test.iter().any(|c| c == &["npm", "publish"]));
     }
 
     #[test]
