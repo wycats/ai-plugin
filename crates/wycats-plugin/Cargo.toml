@@ -3,10 +3,17 @@ name = "wycats-plugin"
 description = "Cross-host runtime for wycats/ai-plugin hooks, session-start guidance delivery, and Claude project setup."
 version.workspace = true
 edition.workspace = true
+authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
+
+[package.metadata.wix]
+upgrade-guid = "00C98FCD-F0B5-4CB8-B785-1C388AB096E5"
+path-guid = "30AA3AB4-ED6D-40FB-9034-609B5DC71E78"
+license = false
+eula = false
 
 [[bin]]
 name = "wycats-plugin"
