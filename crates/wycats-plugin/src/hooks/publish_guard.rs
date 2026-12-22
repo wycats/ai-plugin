@@ -1,4 +1,5 @@
 use super::PolicyDecision;
+use super::cli_args::{OptionSpec, has_bool_flag};
 use super::shell::{extract_invocations, normalize_executable};
 
 /// Check a terminal command string for direct package or release publication
@@ -15,251 +16,277 @@ pub fn check_command(command: &str) -> Option<PolicyDecision> {
     None
 }
 
-fn classify_invocation(argv: &[String]) -> Option<&'static str> {
-    if argv.is_empty() {
-        return None;
-    }
+#[derive(Debug, Clone, Copy)]
+enum ExemptionScope {
+    /// Check flags across all arguments to the executable (e.g. `npm --dry-run publish`).
+    WholeCommand,
+    /// Check flags only after the matched subcommand (e.g. `cargo publish -n`, `gh release create --draft`).
+    SubcommandArgs,
+}
 
-    let exe = normalize_executable(&argv[0]);
-    let args = &argv[1..];
+#[derive(Debug, Clone, Copy)]
+struct Exemption {
+    long: &'static str,
+    short: Option<char>,
+    scope: ExemptionScope,
+}
 
-    match exe.as_str() {
-        "npm" => classify_npm(args),
-        "pnpm" => classify_pnpm(args),
-        "yarn" => classify_yarn(args),
-        "bun" => classify_bun(args),
-        "jsr" => classify_simple_publish("jsr", args, &[]),
-        "cargo" => classify_cargo(args),
-        "twine" => classify_twine(args),
-        "python" | "python3" | "py" => classify_python_module(args),
-        "uv" => classify_simple_publish("uv", args, &["--directory", "--project", "--config-file"]),
-        "poetry" => classify_simple_publish("poetry", args, &["-C", "--directory"]),
-        "gem" => classify_gem(args),
-        "dotnet" => classify_dotnet(args),
-        "vsce" => classify_vsce_or_ovsx("vsce", args),
-        "ovsx" => classify_vsce_or_ovsx("ovsx", args),
-        "gh" => classify_gh(args),
-        _ => None,
+const DRY_RUN_ANY: Option<Exemption> = Some(Exemption {
+    long: "dry-run",
+    short: None,
+    scope: ExemptionScope::WholeCommand,
+});
+
+const CARGO_DRY_RUN: Option<Exemption> = Some(Exemption {
+    long: "dry-run",
+    short: Some('n'),
+    scope: ExemptionScope::SubcommandArgs,
+});
+
+const GH_DRAFT: Option<Exemption> = Some(Exemption {
+    long: "draft",
+    short: Some('d'),
+    scope: ExemptionScope::SubcommandArgs,
+});
+
+#[derive(Debug, Clone, Copy)]
+struct SubcommandRule {
+    path: &'static [&'static str],
+    label: &'static str,
+    exemption: Option<Exemption>,
+}
+
+impl SubcommandRule {
+    const fn new(
+        path: &'static [&'static str],
+        label: &'static str,
+        exemption: Option<Exemption>,
+    ) -> Self {
+        Self {
+            path,
+            label,
+            exemption,
+        }
     }
 }
 
-/// Find the first positional subcommand token and the slice of arguments that
-/// follow it, skipping tool-specific global flags (both boolean and value-taking).
-fn first_subcommand<'a>(
-    args: &'a [String],
-    value_flags: &[&str],
-) -> Option<(&'a str, &'a [String])> {
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        if arg == "--" {
-            return args.get(i + 1).map(|s| (s.as_str(), &args[i + 2..]));
-        }
-        if value_flags.contains(&arg) {
-            i += 2;
-            continue;
-        }
-        if arg.starts_with('-') {
-            i += 1;
-            continue;
-        }
-        return Some((arg, &args[i + 1..]));
-    }
-    None
+#[derive(Debug, Clone, Copy)]
+struct ToolRules {
+    options: OptionSpec,
+    /// Skip a leading `+toolchain` selector (e.g. `cargo +nightly publish`).
+    skip_plus_prefix: bool,
+    rules: &'static [SubcommandRule],
 }
 
-/// Returns true iff `--dry-run` (or an optional short alias such as `-n`) is
-/// enabled for this specific simple command, without being negated by
-/// `--dry-run=false`.
-fn has_dry_run(args: &[String], short_flag: Option<char>) -> bool {
-    let mut enabled = false;
-    for arg in args {
-        if arg == "--" {
-            break;
+impl ToolRules {
+    const fn new(options: OptionSpec, rules: &'static [SubcommandRule]) -> Self {
+        Self {
+            options,
+            skip_plus_prefix: false,
+            rules,
         }
-        if arg == "--dry-run" || arg == "--dry-run=true" {
-            enabled = true;
-        } else if arg == "--dry-run=false" || arg == "--no-dry-run" {
-            enabled = false;
-        } else if let Some(short) = short_flag
-            && arg.starts_with('-')
-            && !arg.starts_with("--")
-            && arg[1..].contains(short)
+    }
+
+    const fn skip_plus_prefix(mut self) -> Self {
+        self.skip_plus_prefix = true;
+        self
+    }
+
+    fn match_args(&self, args: &[String]) -> Option<&'static str> {
+        let args = if self.skip_plus_prefix
+            && args.first().is_some_and(|arg| arg.starts_with('+'))
         {
-            enabled = true;
-        }
-    }
-    enabled
-}
+            &args[1..]
+        } else {
+            args
+        };
 
-fn has_draft_flag(args: &[String]) -> bool {
-    let mut enabled = false;
-    for arg in args {
-        if arg == "--" {
-            break;
+        for rule in self.rules {
+            let Some(subcommand_args) = self.match_path(args, rule.path) else {
+                continue;
+            };
+            if let Some(exemption) = rule.exemption {
+                let flag_args = match exemption.scope {
+                    ExemptionScope::WholeCommand => args,
+                    ExemptionScope::SubcommandArgs => subcommand_args,
+                };
+                if has_bool_flag(flag_args, exemption.long, exemption.short) {
+                    return None;
+                }
+            }
+            return Some(rule.label);
         }
-        if arg == "--draft" || arg == "--draft=true" || arg == "-d" {
-            enabled = true;
-        } else if arg == "--draft=false" {
-            enabled = false;
-        }
-    }
-    enabled
-}
-
-fn classify_npm(args: &[String]) -> Option<&'static str> {
-    let value_flags = ["--prefix", "-C", "--registry", "--userconfig", "--workspace", "-w"];
-    let (sub, rest) = first_subcommand(args, &value_flags)?;
-    match sub {
-        "publish" => (!has_dry_run(args, None)).then_some("npm publish"),
-        "unpublish" => (!has_dry_run(args, None)).then_some("npm unpublish"),
-        "deprecate" => Some("npm deprecate"),
-        "dist-tag" | "dist-tags" => {
-            let (action, _) = first_subcommand(rest, &value_flags)?;
-            (action == "add").then_some("npm dist-tag add")
-        }
-        _ => None,
-    }
-}
-
-fn classify_pnpm(args: &[String]) -> Option<&'static str> {
-    let value_flags = [
-        "--dir",
-        "-C",
-        "--filter",
-        "-F",
-        "--workspace-concurrency",
-        "--registry",
-        "--tag",
-    ];
-    let (sub, _) = first_subcommand(args, &value_flags)?;
-    if sub == "publish" && !has_dry_run(args, None) {
-        Some("pnpm publish")
-    } else {
         None
     }
-}
 
-fn classify_yarn(args: &[String]) -> Option<&'static str> {
-    let value_flags = ["--cwd"];
-    let (sub, rest) = first_subcommand(args, &value_flags)?;
-    match sub {
-        "publish" => (!has_dry_run(args, None)).then_some("yarn publish"),
-        "npm" => {
-            let (action, _) = first_subcommand(rest, &value_flags)?;
-            (action == "publish" && !has_dry_run(args, None)).then_some("yarn npm publish")
+    fn match_path<'a>(&self, mut args: &'a [String], path: &[&str]) -> Option<&'a [String]> {
+        for &expected in path {
+            let (found, rest) = self.options.split_first_positional(args)?;
+            if found != expected {
+                return None;
+            }
+            args = rest;
         }
-        _ => None,
+        Some(args)
     }
 }
 
-fn classify_bun(args: &[String]) -> Option<&'static str> {
-    let value_flags = ["--cwd", "-c", "--config"];
-    let (sub, _) = first_subcommand(args, &value_flags)?;
-    (sub == "publish" && !has_dry_run(args, None)).then_some("bun publish")
+const PYTHON_OPTS: OptionSpec = OptionSpec::with_value_flags(&["-W", "-X", "-m"]);
+
+const TWINE_RULES: ToolRules = ToolRules::new(
+    OptionSpec::ANY_BOOL,
+    &[SubcommandRule::new(&["upload"], "twine upload", None)],
+);
+
+const TOOL_RULES: &[(&str, ToolRules)] = &[
+    (
+        "npm",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&[
+                "--prefix",
+                "-C",
+                "--registry",
+                "--userconfig",
+                "--workspace",
+                "-w",
+            ]),
+            &[
+                SubcommandRule::new(&["publish"], "npm publish", DRY_RUN_ANY),
+                SubcommandRule::new(&["unpublish"], "npm unpublish", DRY_RUN_ANY),
+                SubcommandRule::new(&["deprecate"], "npm deprecate", None),
+                SubcommandRule::new(&["dist-tag", "add"], "npm dist-tag add", None),
+                SubcommandRule::new(&["dist-tags", "add"], "npm dist-tag add", None),
+            ],
+        ),
+    ),
+    (
+        "pnpm",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&[
+                "--dir",
+                "-C",
+                "--filter",
+                "-F",
+                "--workspace-concurrency",
+                "--registry",
+                "--tag",
+            ]),
+            &[SubcommandRule::new(&["publish"], "pnpm publish", DRY_RUN_ANY)],
+        ),
+    ),
+    (
+        "yarn",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&["--cwd"]),
+            &[
+                SubcommandRule::new(&["publish"], "yarn publish", DRY_RUN_ANY),
+                SubcommandRule::new(&["npm", "publish"], "yarn npm publish", DRY_RUN_ANY),
+            ],
+        ),
+    ),
+    (
+        "bun",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&["--cwd", "-c", "--config"]),
+            &[SubcommandRule::new(&["publish"], "bun publish", DRY_RUN_ANY)],
+        ),
+    ),
+    (
+        "jsr",
+        ToolRules::new(
+            OptionSpec::ANY_BOOL,
+            &[SubcommandRule::new(&["publish"], "jsr publish", DRY_RUN_ANY)],
+        ),
+    ),
+    (
+        "cargo",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&["-C", "--config", "--color", "-Z"]),
+            &[SubcommandRule::new(&["publish"], "cargo publish", CARGO_DRY_RUN)],
+        )
+        .skip_plus_prefix(),
+    ),
+    ("twine", TWINE_RULES),
+    (
+        "uv",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&["--directory", "--project", "--config-file"]),
+            &[SubcommandRule::new(&["publish"], "uv publish", DRY_RUN_ANY)],
+        ),
+    ),
+    (
+        "poetry",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&["-C", "--directory"]),
+            &[SubcommandRule::new(&["publish"], "poetry publish", DRY_RUN_ANY)],
+        ),
+    ),
+    (
+        "gem",
+        ToolRules::new(
+            OptionSpec::ANY_BOOL,
+            &[SubcommandRule::new(&["push"], "gem push", None)],
+        ),
+    ),
+    (
+        "dotnet",
+        ToolRules::new(
+            OptionSpec::ANY_BOOL,
+            &[SubcommandRule::new(&["nuget", "push"], "dotnet nuget push", None)],
+        ),
+    ),
+    (
+        "vsce",
+        ToolRules::new(
+            OptionSpec::ANY_BOOL,
+            &[SubcommandRule::new(&["publish"], "vsce publish", None)],
+        ),
+    ),
+    (
+        "ovsx",
+        ToolRules::new(
+            OptionSpec::ANY_BOOL,
+            &[SubcommandRule::new(&["publish"], "ovsx publish", None)],
+        ),
+    ),
+    (
+        "gh",
+        ToolRules::new(
+            OptionSpec::with_value_flags(&["-R", "--repo", "--hostname"]),
+            &[
+                SubcommandRule::new(&["release", "create"], "gh release create", GH_DRAFT),
+                SubcommandRule::new(&["release", "upload"], "gh release upload", None),
+            ],
+        ),
+    ),
+];
+
+fn classify_invocation(argv: &[String]) -> Option<&'static str> {
+    let (first, args) = argv.split_first()?;
+    let exe = normalize_executable(first);
+
+    if matches!(exe.as_str(), "python" | "python3" | "py") {
+        return classify_python_module(args);
+    }
+
+    TOOL_RULES
+        .iter()
+        .find(|(name, _)| *name == exe.as_str())
+        .and_then(|(_, rules)| rules.match_args(args))
 }
 
-fn classify_simple_publish(
-    tool: &'static str,
-    args: &[String],
-    value_flags: &[&str],
-) -> Option<&'static str> {
-    let (sub, _) = first_subcommand(args, value_flags)?;
-    if sub != "publish" || has_dry_run(args, None) {
-        return None;
-    }
-    match tool {
-        "jsr" => Some("jsr publish"),
-        "uv" => Some("uv publish"),
-        "poetry" => Some("poetry publish"),
-        _ => None,
-    }
-}
-
-fn classify_cargo(args: &[String]) -> Option<&'static str> {
-    // Skip leading `+toolchain` (e.g., `cargo +nightly publish`).
-    let mut i = 0;
-    if args.first().is_some_and(|a| a.starts_with('+')) {
-        i = 1;
-    }
-    let value_flags = ["-C", "--config", "--color", "-Z"];
-    let (sub, rest) = first_subcommand(&args[i..], &value_flags)?;
-    if sub == "publish" && !has_dry_run(rest, Some('n')) {
-        Some("cargo publish")
-    } else {
-        None
-    }
-}
-
-fn classify_twine(args: &[String]) -> Option<&'static str> {
-    let (sub, _) = first_subcommand(args, &[])?;
-    (sub == "upload").then_some("twine upload")
-}
-
+/// Match `python -m twine upload` after skipping interpreter flags before `-m`.
 fn classify_python_module(args: &[String]) -> Option<&'static str> {
-    // Match `python -m twine upload` (skipping interpreter flags before `-m`).
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        if arg == "-m" {
-            let module = args.get(i + 1).map(String::as_str)?;
-            if module == "twine" {
-                let (sub, _) = first_subcommand(&args[i + 2..], &[])?;
-                return (sub == "upload").then_some("twine upload");
+    let mut scanner = PYTHON_OPTS.scan(args);
+    while let Some(opt) = scanner.next_option() {
+        if let Some(module) = opt.match_value(&["-m"]) {
+            if module == Some("twine") {
+                return TWINE_RULES.match_args(scanner.remaining());
             }
             return None;
         }
-        if matches!(arg, "-W" | "-X") {
-            i += 2;
-            continue;
-        }
-        if arg.starts_with('-') {
-            i += 1;
-            continue;
-        }
-        break;
     }
     None
-}
-
-fn classify_gem(args: &[String]) -> Option<&'static str> {
-    let (sub, _) = first_subcommand(args, &[])?;
-    (sub == "push").then_some("gem push")
-}
-
-fn classify_dotnet(args: &[String]) -> Option<&'static str> {
-    let (sub, rest) = first_subcommand(args, &[])?;
-    if sub != "nuget" {
-        return None;
-    }
-    let (action, _) = first_subcommand(rest, &[])?;
-    (action == "push").then_some("dotnet nuget push")
-}
-
-fn classify_vsce_or_ovsx(tool: &'static str, args: &[String]) -> Option<&'static str> {
-    let (sub, _) = first_subcommand(args, &[])?;
-    if sub != "publish" {
-        return None;
-    }
-    match tool {
-        "vsce" => Some("vsce publish"),
-        "ovsx" => Some("ovsx publish"),
-        _ => None,
-    }
-}
-
-fn classify_gh(args: &[String]) -> Option<&'static str> {
-    let value_flags = ["-R", "--repo", "--hostname"];
-    let (sub, rest) = first_subcommand(args, &value_flags)?;
-    if sub != "release" {
-        return None;
-    }
-    let (action, action_args) = first_subcommand(rest, &value_flags)?;
-    match action {
-        "create" => (!has_draft_flag(action_args)).then_some("gh release create"),
-        "upload" => Some("gh release upload"),
-        _ => None,
-    }
 }
 
 #[cfg(test)]
@@ -285,8 +312,11 @@ mod tests {
             "cargo publish",
             "cargo +nightly publish --locked",
             "cargo publish --dry-run=false",
+            "cargo publish -Fjson",
+            "cargo publish -pplugin",
             "twine upload dist/*",
             "python3 -m twine upload dist/*",
+            "python3 -mtwine upload dist/*",
             "uv publish",
             "poetry publish",
             "gem push foo-1.0.0.gem",
@@ -294,7 +324,9 @@ mod tests {
             "vsce publish",
             "ovsx publish",
             "npx -y @vscode/vsce@latest publish",
+            "npx -c'npm publish'",
             "gh release create v1.0.0 --generate-notes",
+            "gh release create v1.0.0 -tprod",
             "gh -R owner/repo release create v1.0.0 --draft=false",
             "gh release upload v1.0.0 dist/app.tar.gz",
             // Compound / wrapped / subshell / nested forms:
@@ -302,6 +334,9 @@ mod tests {
             "pnpm publish --dry-run && npm publish",
             "NPM_TOKEN=secret npm publish",
             "sudo -E env NODE_ENV=prod cargo publish",
+            "sudo -Eu root npm publish",
+            "env -S'npm publish'",
+            "env -iS 'npm publish'",
             "sh -c 'pnpm publish'",
             "echo $(npm publish)",
             "if true; then cargo publish; fi",

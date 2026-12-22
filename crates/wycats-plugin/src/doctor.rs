@@ -26,7 +26,7 @@ pub struct HostPluginStatus {
 pub fn collect_report() -> DoctorReport {
     let exe = env::current_exe().ok();
     let exe_dir = exe.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
-    let executable_dir_on_path = exe_dir.as_deref().is_some_and(dir_is_on_path);
+    let executable_dir_on_path = exe.as_deref().is_some_and(executable_is_on_path);
 
     let updater = crate::self_update::find_updater();
     let updater_available = updater.is_some();
@@ -109,23 +109,41 @@ pub fn run(as_json: bool) -> Result<(), serde_json::Error> {
     Ok(())
 }
 
-fn dir_is_on_path(target: &Path) -> bool {
+fn executable_is_on_path(exe: &Path) -> bool {
     let Some(path_var) = env::var_os("PATH") else {
         return false;
     };
-    let canonical_target = std::fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf());
+    let exe_dir = exe.parent();
+    let canonical_dir = exe_dir.map(|d| std::fs::canonicalize(d).unwrap_or_else(|_| d.to_path_buf()));
+    let canonical_exe = std::fs::canonicalize(exe).unwrap_or_else(|_| exe.to_path_buf());
+    let bin_name = if cfg!(windows) {
+        "wycats-plugin.exe"
+    } else {
+        "wycats-plugin"
+    };
+
     env::split_paths(&path_var).any(|entry| {
-        if entry == target {
+        if entry.as_os_str().is_empty() {
+            return false;
+        }
+        if exe_dir.is_some_and(|dir| entry == dir) {
             return true;
         }
-        std::fs::canonicalize(&entry).is_ok_and(|c| c == canonical_target)
+        if canonical_dir
+            .as_deref()
+            .is_some_and(|dir| std::fs::canonicalize(&entry).is_ok_and(|c| c == dir))
+        {
+            return true;
+        }
+        // Also match symlinked installs on PATH (e.g. Homebrew or ~/.local/bin).
+        std::fs::canonicalize(entry.join(bin_name)).is_ok_and(|c| c == canonical_exe)
     })
 }
 
 fn home_dir() -> Option<PathBuf> {
     env::var_os("HOME")
-        .or_else(|| env::var_os("USERPROFILE"))
         .filter(|v| !v.is_empty())
+        .or_else(|| env::var_os("USERPROFILE").filter(|v| !v.is_empty()))
         .map(PathBuf::from)
 }
 

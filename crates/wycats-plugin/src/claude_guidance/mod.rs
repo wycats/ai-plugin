@@ -11,23 +11,38 @@ use crate::session_start::{
     SessionStartError, canonicalize_clean, render_persistent_instructions, resolve_plugin_root,
 };
 use files::{
-    GuidanceContents, GuidanceFileError, GuidancePaths, PathKind, check_path, commit_change,
-    read_contents, resume_pending_change, save_recovery_copy, with_guidance_operation,
+    GuidanceContents, GuidanceFileError, GuidancePaths, IoResultExt, PathKind, check_path,
+    commit_change, read_contents, resume_pending_change, save_recovery_copy,
+    with_guidance_operation,
 };
 
 const MARKER: &str = "<!-- wycats:persistent-instructions -->";
 const CLOSING_MARKER: &str = "<!-- /wycats:persistent-instructions -->";
 const IMPORT_LINE: &str = "@.claude/wycats/persistent-instructions.md";
-
-fn base_block() -> String {
-    format!("{MARKER}\n{IMPORT_LINE}\n{CLOSING_MARKER}\n")
-}
+const BASE_BLOCK: &str = concat!(
+    "<!-- wycats:persistent-instructions -->\n",
+    "@.claude/wycats/persistent-instructions.md\n",
+    "<!-- /wycats:persistent-instructions -->\n",
+);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GuidanceAction {
     Install,
     Remove,
     Repair,
+}
+
+impl GuidanceAction {
+    const fn verb(self, dry_run: bool) -> &'static str {
+        match (self, dry_run) {
+            (Self::Install, true) => "Would install",
+            (Self::Install, false) => "Installing",
+            (Self::Remove, true) => "Would remove",
+            (Self::Remove, false) => "Removing",
+            (Self::Repair, true) => "Would repair",
+            (Self::Repair, false) => "Repairing",
+        }
+    }
 }
 
 #[derive(Debug, Error)]
@@ -50,11 +65,6 @@ struct InstallationRecord {
     plugin_root: String,
 }
 
-struct ProjectInstallation {
-    paths: GuidancePaths,
-    contents: GuidanceContents,
-}
-
 pub fn run(
     action: GuidanceAction,
     project: &Path,
@@ -66,136 +76,106 @@ pub fn run(
 
     with_guidance_operation(&paths, dry_run, || {
         resume_pending_change(&paths, dry_run)?;
-        let installation = ProjectInstallation {
-            paths: paths.clone(),
-            contents: read_contents(&paths)?,
+        let before = read_contents(&paths)?;
+        let Some(after) = plan_change(action, &paths, &before, &resolved_plugin_root)? else {
+            println!("No wycats guidance installed in {}", paths.root.display());
+            return Ok(());
         };
-        let outcome = match action {
-            GuidanceAction::Install => install_guidance(&installation, &resolved_plugin_root, dry_run),
-            GuidanceAction::Remove => remove_guidance(&installation, dry_run),
-            GuidanceAction::Repair => repair_guidance(&installation, &resolved_plugin_root, dry_run),
-        };
-        outcome.map_err(|err| match err {
-            GuidanceError::Files(file_err) => file_err,
-            other => GuidanceFileError::Message(other.to_string()),
-        })
-    })?;
 
-    Ok(())
+        println!(
+            "{} guidance in {}\nImport: {}\nGenerated prose: {}",
+            action.verb(dry_run),
+            paths.root.display(),
+            paths.claude.display(),
+            paths.body.display()
+        );
+        if action == GuidanceAction::Repair {
+            println!(
+                "Save the current managed files in .claude/wycats/recovery/ before refreshing the installation."
+            );
+        }
+        if dry_run {
+            return Ok(());
+        }
+        if action == GuidanceAction::Repair {
+            let backup = save_recovery_copy(&paths, &before)?;
+            println!("Recovery copy: {}", backup.display());
+        }
+        commit_change(&paths, before, after)?;
+        if action != GuidanceAction::Remove {
+            println!(
+                "Restart or resume Claude to load the updated instructions. Rerun install after plugin updates; run remove before uninstalling the plugin."
+            );
+        }
+        Ok(())
+    })
 }
 
-fn install_guidance(
-    project: &ProjectInstallation,
+/// Compute the target managed-file snapshot for `action`, returning `None` only
+/// when `Remove` finds no existing installation.
+fn plan_change(
+    action: GuidanceAction,
+    paths: &GuidancePaths,
+    before: &GuidanceContents,
     plugin_root: &Path,
-    dry_run: bool,
-) -> Result<(), GuidanceError> {
-    let record = assert_managed_contents(project)?;
-    let content = rendered_guidance(plugin_root)?;
-    let import_block = record
-        .as_ref()
-        .map(|r| r.import_block.clone())
-        .unwrap_or_else(|| new_import_block(project.contents.claude.as_deref()));
-    let claude = if record.is_some() {
-        project.contents.claude.clone()
-    } else {
-        Some(format!(
-            "{}{}",
-            project.contents.claude.as_deref().unwrap_or(""),
-            import_block
-        ))
+) -> Result<Option<GuidanceContents>, GuidanceError> {
+    let (record, claude, import_block) = match action {
+        GuidanceAction::Remove => {
+            let Some(record) = assert_managed_contents(paths, before)? else {
+                return Ok(None);
+            };
+            let remaining = before
+                .claude
+                .as_deref()
+                .unwrap_or("")
+                .replacen(&record.import_block, "", 1);
+            return Ok(Some(GuidanceContents {
+                claude: (!record.created_claude_md || !remaining.is_empty()).then_some(remaining),
+                body: None,
+                record: None,
+            }));
+        }
+        GuidanceAction::Install => {
+            let record = assert_managed_contents(paths, before)?;
+            let (claude, import_block) = match &record {
+                Some(rec) => (before.claude.clone(), rec.import_block.clone()),
+                None => {
+                    let block = new_import_block(before.claude.as_deref());
+                    (
+                        Some(format!("{}{block}", before.claude.as_deref().unwrap_or(""))),
+                        block,
+                    )
+                }
+            };
+            (record, claude, import_block)
+        }
+        GuidanceAction::Repair => {
+            let record = before
+                .record
+                .as_deref()
+                .and_then(|s| parse_installation_record(s).ok());
+            let (repaired_claude, import_block) =
+                repaired_import(before.claude.as_deref(), record.as_ref())?;
+            (record, Some(repaired_claude), import_block)
+        }
     };
+
+    let body = rendered_guidance(plugin_root)?;
     let created_claude_md = record
         .as_ref()
-        .map(|r| r.created_claude_md)
-        .unwrap_or(project.contents.claude.is_none());
-    let after = installation_contents(
-        &content,
+        .map_or(before.claude.is_none(), |r| r.created_claude_md);
+    Ok(Some(installation_contents(
+        &body,
         claude,
         import_block,
         created_claude_md,
         plugin_root,
-    );
-
-    report_destinations(&project.paths, if dry_run { "Would install" } else { "Installing" });
-    if dry_run {
-        return Ok(());
-    }
-    commit_change(&project.paths, project.contents.clone(), after)?;
-    report_installed();
-    Ok(())
-}
-
-fn remove_guidance(project: &ProjectInstallation, dry_run: bool) -> Result<(), GuidanceError> {
-    let Some(record) = assert_managed_contents(project)? else {
-        println!("No wycats guidance installed in {}", project.paths.root.display());
-        return Ok(());
-    };
-    let remaining = project
-        .contents
-        .claude
-        .as_deref()
-        .unwrap_or("")
-        .replacen(&record.import_block, "", 1);
-    let after = GuidanceContents {
-        claude: if record.created_claude_md && remaining.is_empty() {
-            None
-        } else {
-            Some(remaining)
-        },
-        body: None,
-        record: None,
-    };
-
-    report_destinations(&project.paths, if dry_run { "Would remove" } else { "Removing" });
-    if dry_run {
-        return Ok(());
-    }
-    commit_change(&project.paths, project.contents.clone(), after)?;
-    Ok(())
-}
-
-fn repair_guidance(
-    project: &ProjectInstallation,
-    plugin_root: &Path,
-    dry_run: bool,
-) -> Result<(), GuidanceError> {
-    let record = recoverable_record(project.contents.record.as_deref());
-    let (repaired_claude, import_block) =
-        repaired_import(project.contents.claude.as_deref(), record.as_ref())?;
-    let content = rendered_guidance(plugin_root)?;
-    let created_claude_md = record
-        .as_ref()
-        .map(|r| r.created_claude_md)
-        .unwrap_or(project.contents.claude.is_none());
-    let after = installation_contents(
-        &content,
-        Some(repaired_claude),
-        import_block,
-        created_claude_md,
-        plugin_root,
-    );
-
-    report_destinations(&project.paths, if dry_run { "Would repair" } else { "Repairing" });
-    println!("Save the current managed files in .claude/wycats/recovery/ before refreshing the installation.");
-    if dry_run {
-        return Ok(());
-    }
-    let backup = save_recovery_copy(&project.paths, &project.contents)?;
-    println!("Recovery copy: {}", backup.display());
-    commit_change(&project.paths, project.contents.clone(), after)?;
-    report_installed();
-    Ok(())
+    )))
 }
 
 fn project_paths(project: &Path) -> Result<GuidancePaths, GuidanceError> {
-    let root = canonicalize_clean(project).map_err(|source| GuidanceFileError::Io {
-        path: project.to_path_buf(),
-        source,
-    })?;
-    let meta = fs::symlink_metadata(&root).map_err(|source| GuidanceFileError::Io {
-        path: root.clone(),
-        source,
-    })?;
+    let root = canonicalize_clean(project).at(project)?;
+    let meta = fs::symlink_metadata(&root).at(&root)?;
     if !meta.is_dir() {
         return Err(GuidanceError::Message(format!(
             "Project is not a directory: {}",
@@ -203,30 +183,22 @@ fn project_paths(project: &Path) -> Result<GuidancePaths, GuidanceError> {
         )));
     }
 
-    let claude_dir = root.join(".claude");
-    let directory = claude_dir.join("wycats");
-    check_path(&claude_dir, PathKind::Directory)?;
-    check_path(&directory, PathKind::Directory)?;
-
-    Ok(GuidancePaths {
-        claude: root.join("CLAUDE.md"),
-        body: directory.join("persistent-instructions.md"),
-        record: directory.join("installation.json"),
-        pending: directory.join("pending.json"),
-        directory,
-        root,
-    })
+    // A symlink here could redirect project writes into user-wide instructions.
+    let paths = GuidancePaths::from_root(root);
+    check_path(&paths.root.join(".claude"), PathKind::Directory)?;
+    check_path(&paths.directory, PathKind::Directory)?;
+    Ok(paths)
 }
 
 fn assert_managed_contents(
-    project: &ProjectInstallation,
+    paths: &GuidancePaths,
+    contents: &GuidanceContents,
 ) -> Result<Option<InstallationRecord>, GuidanceError> {
-    let contents = &project.contents;
     let Some(saved) = contents.record.as_deref() else {
         if contents.body.is_some() || has_import_trace(contents.claude.as_deref()) {
             return Err(GuidanceError::Message(format!(
                 "Existing guidance has no installation record at {}. Use repair to preserve a recovery copy and establish a new installation.",
-                project.paths.record.display()
+                paths.record.display()
             )));
         }
         return Ok(None);
@@ -240,17 +212,17 @@ fn assert_managed_contents(
     {
         return Err(GuidanceError::Message(format!(
             "Generated guidance was changed or removed: {}. Use repair to save a recovery copy and refresh it before updating or removing this installation.",
-            project.paths.body.display()
+            paths.body.display()
         )));
     }
-    if contents.claude.as_deref().is_none_or(|claude| {
-        occurrences(claude, &record.import_block) != 1
-            || occurrences(claude, MARKER) != 1
-            || occurrences(claude, CLOSING_MARKER) != 1
-    }) {
+    if contents
+        .claude
+        .as_deref()
+        .is_none_or(|claude| !has_intact_import(claude, &record.import_block))
+    {
         return Err(GuidanceError::Message(format!(
             "The managed import was changed or removed in {}. Use repair to preserve a recovery copy and restore an unambiguous marked import.",
-            project.paths.claude.display()
+            paths.claude.display()
         )));
     }
 
@@ -263,9 +235,7 @@ fn repaired_import(
 ) -> Result<(String, String), GuidanceError> {
     let text = claude.unwrap_or("");
     if let Some(rec) = record
-        && occurrences(text, &rec.import_block) == 1
-        && occurrences(text, MARKER) == 1
-        && occurrences(text, CLOSING_MARKER) == 1
+        && has_intact_import(text, &rec.import_block)
     {
         return Ok((text.to_string(), rec.import_block.clone()));
     }
@@ -274,36 +244,33 @@ fn repaired_import(
         return Ok((format!("{text}{import_block}"), import_block));
     }
 
-    let start = text.find(MARKER);
-    let closing = text.find(CLOSING_MARKER);
-    let (Some(start), Some(closing)) = (start, closing) else {
+    let Some((start, closing)) = text
+        .find(MARKER)
+        .zip(text.find(CLOSING_MARKER))
+        .filter(|&(start, closing)| {
+            closing >= start
+                && occurrences(text, MARKER) == 1
+                && occurrences(text, CLOSING_MARKER) == 1
+        })
+    else {
         return Err(GuidanceError::Message(
             "The import markers are incomplete, duplicated, or out of order. Preserve your edits and reconcile the marked block in CLAUDE.md before running repair."
                 .to_string(),
         ));
     };
-    if occurrences(text, MARKER) != 1 || occurrences(text, CLOSING_MARKER) != 1 || closing < start {
-        return Err(GuidanceError::Message(
-            "The import markers are incomplete, duplicated, or out of order. Preserve your edits and reconcile the marked block in CLAUDE.md before running repair."
-                .to_string(),
-        ));
-    }
 
-    let mut end = closing + CLOSING_MARKER.len();
-    if text.as_bytes().get(end) == Some(&b'\n') {
-        end += 1;
-    }
-    let outside = format!("{}{}", &text[..start], &text[end..]);
-    if outside.contains(IMPORT_LINE) {
+    let before = &text[..start];
+    let after_closing = &text[closing + CLOSING_MARKER.len()..];
+    let after = after_closing.strip_prefix('\n').unwrap_or(after_closing);
+    if format!("{before}{after}").contains(IMPORT_LINE) {
         return Err(GuidanceError::Message(
             "An additional guidance import exists outside the marked block. Reconcile it in CLAUDE.md before running repair."
                 .to_string(),
         ));
     }
-    let block = base_block();
     Ok((
-        format!("{}{}{}", &text[..start], block, &text[end..]),
-        block,
+        format!("{before}{BASE_BLOCK}{after}"),
+        BASE_BLOCK.to_string(),
     ))
 }
 
@@ -323,7 +290,8 @@ fn installation_contents(
     };
     let record_json = format!(
         "{}\n",
-        serde_json::to_string_pretty(&record).expect("InstallationRecord serialization is infallible")
+        serde_json::to_string_pretty(&record)
+            .expect("InstallationRecord serialization is infallible")
     );
     GuidanceContents {
         claude,
@@ -333,44 +301,38 @@ fn installation_contents(
 }
 
 fn new_import_block(existing: Option<&str>) -> String {
-    let block = base_block();
     match existing {
-        None | Some("") => block,
-        Some(text) if text.ends_with('\n') => format!("\n{block}"),
-        Some(_) => format!("\n\n{block}"),
+        None | Some("") => BASE_BLOCK.to_string(),
+        Some(text) if text.ends_with('\n') => format!("\n{BASE_BLOCK}"),
+        Some(_) => format!("\n\n{BASE_BLOCK}"),
     }
 }
 
 fn parse_installation_record(text: &str) -> Result<InstallationRecord, GuidanceError> {
-    let record: InstallationRecord = serde_json::from_str(text).map_err(|err| {
+    let invalid = |detail: &dyn std::fmt::Display| {
         GuidanceError::Message(format!(
-            "Invalid wycats installation record:\n{err}\nUse repair to preserve the current files and rebuild the record."
+            "Invalid wycats installation record:\n{detail}\nUse repair to preserve the current files and rebuild the record."
         ))
-    })?;
+    };
+    let record: InstallationRecord = serde_json::from_str(text).map_err(|err| invalid(&err))?;
 
-    let block = base_block();
-    let valid_blocks = [block.as_str(), &format!("\n{block}"), &format!("\n\n{block}")];
     let mut problems = Vec::new();
     if record.version != 1 {
         problems.push("version must be 1");
     }
-    if !valid_blocks.contains(&record.import_block.as_str()) {
+    if !matches!(
+        record.import_block.strip_suffix(BASE_BLOCK),
+        Some("" | "\n" | "\n\n")
+    ) {
         problems.push("importBlock is not a recognized managed import block");
     }
     if !is_lowercase_sha256(&record.content_hash) {
         problems.push("contentHash must be a lowercase 64-character SHA-256 hex digest");
     }
     if !problems.is_empty() {
-        return Err(GuidanceError::Message(format!(
-            "Invalid wycats installation record:\n{}\nUse repair to preserve the current files and rebuild the record.",
-            problems.join("\n")
-        )));
+        return Err(invalid(&problems.join("\n")));
     }
     Ok(record)
-}
-
-fn recoverable_record(text: Option<&str>) -> Option<InstallationRecord> {
-    text.and_then(|s| parse_installation_record(s).ok())
 }
 
 fn rendered_guidance(plugin_root: &Path) -> Result<String, GuidanceError> {
@@ -384,13 +346,10 @@ fn rendered_guidance(plugin_root: &Path) -> Result<String, GuidanceError> {
 }
 
 fn digest(text: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(text.as_bytes());
-    let bytes = hasher.finalize();
+    use std::fmt::Write as _;
     let mut out = String::with_capacity(64);
-    for b in bytes {
-        use std::fmt::Write;
-        let _ = write!(&mut out, "{b:02x}");
+    for byte in Sha256::digest(text.as_bytes()) {
+        let _ = write!(out, "{byte:02x}");
     }
     out
 }
@@ -406,30 +365,25 @@ fn occurrences(haystack: &str, needle: &str) -> usize {
     haystack.matches(needle).count()
 }
 
+fn has_intact_import(claude: &str, import_block: &str) -> bool {
+    occurrences(claude, import_block) == 1
+        && occurrences(claude, MARKER) == 1
+        && occurrences(claude, CLOSING_MARKER) == 1
+        && occurrences(claude, IMPORT_LINE) == 1
+}
+
 fn has_import_trace(text: Option<&str>) -> bool {
     text.is_some_and(|s| {
         s.contains(MARKER) || s.contains(CLOSING_MARKER) || s.contains(IMPORT_LINE)
     })
 }
 
-fn report_destinations(paths: &GuidancePaths, verb: &str) {
-    println!(
-        "{verb} guidance in {}\nImport: {}\nGenerated prose: {}",
-        paths.root.display(),
-        paths.claude.display(),
-        paths.body.display()
-    );
-}
-
-fn report_installed() {
-    println!(
-        "Restart or resume Claude to load the updated instructions. Rerun install after plugin updates; run remove before uninstalling the plugin."
-    );
-}
-
 /// Expose path lookup for `doctor` and tests.
 pub fn guidance_record_path(project: &Path) -> PathBuf {
-    project.join(".claude").join("wycats").join("installation.json")
+    project
+        .join(".claude")
+        .join("wycats")
+        .join("installation.json")
 }
 
 #[cfg(test)]
@@ -449,6 +403,14 @@ mod tests {
         )
         .unwrap();
         (dir, plugin, project)
+    }
+
+    #[test]
+    fn base_block_matches_markers_and_import_line() {
+        assert_eq!(
+            BASE_BLOCK,
+            format!("{MARKER}\n{IMPORT_LINE}\n{CLOSING_MARKER}\n")
+        );
     }
 
     #[test]
@@ -502,6 +464,53 @@ mod tests {
         assert_eq!(fs::read_to_string(&claude_path).unwrap(), original);
         assert!(!body_path.exists());
         assert!(!record_path.exists());
+    }
+
+    #[test]
+    fn install_from_scratch_and_remove_deletes_created_claude_md() {
+        let (_dir, plugin, project) = setup_fixture();
+        let claude_path = project.join("CLAUDE.md");
+
+        run(GuidanceAction::Install, &project, Some(&plugin), false).unwrap();
+        assert_eq!(fs::read_to_string(&claude_path).unwrap(), BASE_BLOCK);
+
+        run(GuidanceAction::Remove, &project, Some(&plugin), false).unwrap();
+        assert!(!claude_path.exists());
+
+        // Removing when nothing is installed succeeds as a no-op.
+        run(GuidanceAction::Remove, &project, Some(&plugin), false).unwrap();
+    }
+
+    #[test]
+    fn repair_reconciles_marked_block_and_refuses_ambiguous_markers() {
+        let (_dir, plugin, project) = setup_fixture();
+        let claude_path = project.join("CLAUDE.md");
+
+        // Modified body inside intact markers is repaired while keeping user prose.
+        fs::write(
+            &claude_path,
+            format!("# Top\n\n{MARKER}\n@custom.md\n{CLOSING_MARKER}\n\n# Bottom\n"),
+        )
+        .unwrap();
+        run(GuidanceAction::Repair, &project, Some(&plugin), false).unwrap();
+        assert_eq!(
+            fs::read_to_string(&claude_path).unwrap(),
+            format!("# Top\n\n{BASE_BLOCK}\n# Bottom\n")
+        );
+
+        // Out-of-order markers are refused.
+        fs::write(&claude_path, format!("{CLOSING_MARKER}\n{MARKER}\n")).unwrap();
+        let err = run(GuidanceAction::Repair, &project, Some(&plugin), false).unwrap_err();
+        assert!(err.to_string().contains("incomplete, duplicated, or out of order"));
+
+        // Additional import outside the marked block is refused across install, remove, and repair.
+        fs::write(&claude_path, format!("{IMPORT_LINE}\n{BASE_BLOCK}")).unwrap();
+        let err = run(GuidanceAction::Install, &project, Some(&plugin), false).unwrap_err();
+        assert!(err.to_string().contains("managed import was changed"));
+        let err = run(GuidanceAction::Remove, &project, Some(&plugin), false).unwrap_err();
+        assert!(err.to_string().contains("managed import was changed"));
+        let err = run(GuidanceAction::Repair, &project, Some(&plugin), false).unwrap_err();
+        assert!(err.to_string().contains("outside the marked block"));
     }
 
     #[test]

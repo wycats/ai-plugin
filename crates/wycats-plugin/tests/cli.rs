@@ -193,3 +193,92 @@ fn cli_doctor_emits_json() {
     assert_eq!(parsed["version"], env!("CARGO_PKG_VERSION"));
     assert!(parsed["executable"].as_str().is_some());
 }
+
+#[test]
+fn cli_doctor_warns_when_not_on_path() {
+    let output = Command::new(bin())
+        .args(["doctor", "--json"])
+        .env("PATH", "")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let parsed: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(parsed["executableDirOnPath"], false);
+    assert!(!parsed["warnings"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn cli_publish_guard_handles_empty_and_malformed_stdin() {
+    let (code, stdout, stderr) = run_hook_stdin("   \n");
+    assert_eq!(code, 0, "stderr: {stderr}");
+    assert_eq!(stdout, "");
+
+    let (code, stdout, stderr) = run_hook_stdin("{not valid json");
+    assert_ne!(code, 0);
+    assert_eq!(stdout, "");
+    assert!(!stderr.trim().is_empty());
+}
+
+#[test]
+fn cli_session_start_env_fallback_and_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let plugin = dir.path().join("plugin");
+    fs::create_dir_all(plugin.join("scripts")).unwrap();
+    fs::write(
+        plugin.join("scripts/persistent-context.json"),
+        json!([["# Guidance"]]).to_string(),
+    )
+    .unwrap();
+
+    // Empty PLUGIN_ROOT must fall through to CLAUDE_PLUGIN_ROOT.
+    let output = Command::new(bin())
+        .arg("session-start")
+        .env("PLUGIN_ROOT", "")
+        .env("CLAUDE_PLUGIN_ROOT", &plugin)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    // Missing payload exits non-zero with empty stdout.
+    let empty_dir = tempfile::tempdir().unwrap();
+    let output = Command::new(bin())
+        .args(["session-start", "--plugin-root"])
+        .arg(empty_dir.path())
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(!output.stderr.is_empty());
+
+    // Payload over 48 KB exits non-zero with empty stdout.
+    let oversized_dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(oversized_dir.path().join("scripts")).unwrap();
+    fs::write(
+        oversized_dir.path().join("scripts/persistent-context.json"),
+        json!([["x".repeat(49_000)]]).to_string(),
+    )
+    .unwrap();
+    let output = Command::new(bin())
+        .args(["session-start", "--plugin-root"])
+        .arg(oversized_dir.path())
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("48 KB"));
+}
+
+#[test]
+fn cli_self_update_reports_missing_updater() {
+    let output = Command::new(bin())
+        .arg("self-update")
+        .env("PATH", "")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("wycats-plugin-update"));
+}

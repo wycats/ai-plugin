@@ -42,11 +42,7 @@ enum Commands {
         json: bool,
     },
     /// Update wycats-plugin using the companion dist updater when installed.
-    SelfUpdate {
-        /// Check whether an update is available without installing it.
-        #[arg(long)]
-        check: bool,
-    },
+    SelfUpdate,
 }
 
 #[derive(Debug, Subcommand)]
@@ -158,8 +154,6 @@ fn dispatch(command: Commands) -> Result<ExitCode, String> {
             doctor::run(json).map_err(|e| e.to_string())?;
             Ok(ExitCode::SUCCESS)
         }
-        Commands::SelfUpdate { check } => {
-            self_update::run(check).map_err(|e| e.to_string())
-        }
+        Commands::SelfUpdate => self_update::run().map_err(|e| e.to_string()),
     }
 }

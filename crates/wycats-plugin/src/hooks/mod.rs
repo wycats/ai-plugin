@@ -1,3 +1,4 @@
+mod cli_args;
 pub mod publish_guard;
 pub mod shell;
 
@@ -80,111 +81,106 @@ pub fn normalize_tool_name(raw: &str) -> CanonicalTool {
 }
 
 /// Detect the originating host and extract normalized `PreToolUse` fields.
+///
+/// Antigravity sends a camelCase protojson envelope (`hookEventName`,
+/// `toolCall.{name, args}`), whereas Claude Code and VS Code share a
+/// snake_case envelope (`hook_event_name`, `tool_name`, `tool_input`).
 pub fn parse_pre_tool_use(raw: &Value) -> PreToolUseEvent {
-    let is_antigravity = raw.get("toolCall").is_some() || raw.get("hookEventName").is_some();
-
-    if is_antigravity {
+    if raw.get("toolCall").is_some() || raw.get("hookEventName").is_some() {
         let tool_call = raw.get("toolCall");
-        let raw_tool = tool_call
-            .and_then(|tc| tc.get("name"))
-            .and_then(Value::as_str)
+        let raw_tool = string_field(tool_call, "name")
             .unwrap_or("unknown")
             .to_string();
-        let args = tool_call.and_then(|tc| tc.get("args"));
-        let command = extract_command(args);
-        let event_name = raw
-            .get("hookEventName")
-            .and_then(Value::as_str)
-            .unwrap_or("PreToolUse")
-            .to_string();
-
         return PreToolUseEvent {
             host: Host::Antigravity,
-            event_name,
+            event_name: string_field(Some(raw), "hookEventName")
+                .unwrap_or("PreToolUse")
+                .to_string(),
             tool: normalize_tool_name(&raw_tool),
             raw_tool,
-            command,
+            command: extract_command(tool_call.and_then(|tc| tc.get("args"))),
         };
     }
 
-    let raw_tool = raw
-        .get("tool_name")
-        .and_then(Value::as_str)
+    let raw_tool = string_field(Some(raw), "tool_name")
         .unwrap_or("unknown")
         .to_string();
-    let host = if raw.get("permission_mode").is_some() {
+    let host = detect_snake_case_host(raw, &raw_tool);
+    PreToolUseEvent {
+        host,
+        event_name: string_field(Some(raw), "hook_event_name")
+            .unwrap_or("PreToolUse")
+            .to_string(),
+        tool: normalize_tool_name(&raw_tool),
+        raw_tool,
+        command: extract_command(raw.get("tool_input")),
+    }
+}
+
+fn string_field<'a>(value: Option<&'a Value>, key: &str) -> Option<&'a str> {
+    value?.get(key)?.as_str()
+}
+
+fn detect_snake_case_host(raw: &Value, raw_tool: &str) -> Host {
+    if raw.get("permission_mode").is_some() {
         Host::ClaudeCode
     } else if raw.get("timestamp").is_some() {
         Host::VsCode
-    } else if raw_tool == "Bash" {
-        Host::ClaudeCode
-    } else if raw_tool == "run_in_terminal" {
-        Host::VsCode
     } else {
-        Host::Unknown
-    };
-    let event_name = raw
-        .get("hook_event_name")
-        .and_then(Value::as_str)
-        .unwrap_or("PreToolUse")
-        .to_string();
-    let command = extract_command(raw.get("tool_input"));
-
-    PreToolUseEvent {
-        host,
-        event_name,
-        tool: normalize_tool_name(&raw_tool),
-        raw_tool,
-        command,
+        match raw_tool {
+            "Bash" => Host::ClaudeCode,
+            "run_in_terminal" => Host::VsCode,
+            _ => Host::Unknown,
+        }
     }
 }
 
 fn extract_command(input: Option<&Value>) -> Option<String> {
     let obj = input?.as_object()?;
-    for key in ["CommandLine", "command", "cmd"] {
-        if let Some(s) = obj.get(key).and_then(Value::as_str) {
-            return Some(s.to_string());
-        }
-    }
-    None
+    ["CommandLine", "command", "cmd"]
+        .into_iter()
+        .find_map(|key| obj.get(key)?.as_str())
+        .map(str::to_string)
 }
 
 /// Format a `PreToolUse` decision (or abstention) into the exact stdout payload
 /// required by the originating host.
+///
+/// - Antigravity requires strict protojson (`{"decision": ..., "reason": ...}`
+///   or `{}` on abstention) and never accepts `hookSpecificOutput`.
+/// - Claude Code and VS Code expect `hookSpecificOutput` with `ask` / `deny`
+///   (degrading `ForceAsk` to `ask`) and empty stdout on abstention.
 ///
 /// Never emits `allow` on abstention so host permission rules remain intact.
 pub fn format_pre_tool_use_output(host: Host, decision: Option<&PolicyDecision>) -> String {
     match host {
         Host::Antigravity => match decision {
             None => "{}".to_string(),
-            Some(PolicyDecision::Deny(reason)) => {
-                json!({ "decision": "deny", "reason": reason }).to_string()
-            }
-            Some(PolicyDecision::Ask(reason)) => {
-                json!({ "decision": "ask", "reason": reason }).to_string()
-            }
-            Some(PolicyDecision::ForceAsk(reason)) => {
-                json!({ "decision": "force_ask", "reason": reason }).to_string()
+            Some(decision) => {
+                let (kind, reason) = match decision {
+                    PolicyDecision::Deny(r) => ("deny", r),
+                    PolicyDecision::Ask(r) => ("ask", r),
+                    PolicyDecision::ForceAsk(r) => ("force_ask", r),
+                };
+                json!({ "decision": kind, "reason": reason }).to_string()
             }
         },
         Host::ClaudeCode | Host::VsCode | Host::Unknown => match decision {
             None => String::new(),
-            Some(PolicyDecision::Deny(reason)) => json!({
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": "deny",
-                    "permissionDecisionReason": reason,
-                }
-            })
-            .to_string(),
-            Some(PolicyDecision::Ask(reason) | PolicyDecision::ForceAsk(reason)) => json!({
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": "ask",
-                    "permissionDecisionReason": reason,
-                }
-            })
-            .to_string(),
+            Some(decision) => {
+                let (kind, reason) = match decision {
+                    PolicyDecision::Deny(r) => ("deny", r),
+                    PolicyDecision::Ask(r) | PolicyDecision::ForceAsk(r) => ("ask", r),
+                };
+                json!({
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": kind,
+                        "permissionDecisionReason": reason,
+                    }
+                })
+                .to_string()
+            }
         },
     }
 }

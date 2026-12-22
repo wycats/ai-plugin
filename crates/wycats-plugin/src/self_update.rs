@@ -1,5 +1,5 @@
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use thiserror::Error;
@@ -32,31 +32,50 @@ pub fn find_updater() -> Option<PathBuf> {
         && let Some(dir) = exe.parent()
     {
         let sibling = dir.join(UPDATER_NAME);
-        if sibling.is_file() {
+        if is_executable_file(&sibling) {
             return Some(sibling);
         }
     }
 
     let path_var = env::var_os("PATH")?;
     for dir in env::split_paths(&path_var) {
+        if dir.as_os_str().is_empty() {
+            continue;
+        }
         let candidate = dir.join(UPDATER_NAME);
-        if candidate.is_file() {
+        if is_executable_file(&candidate) {
             return Some(candidate);
         }
     }
     None
 }
 
-pub fn run(check_only: bool) -> Result<ExitCode, SelfUpdateError> {
-    let updater = find_updater().ok_or(SelfUpdateError::UpdaterNotFound)?;
-    let mut cmd = Command::new(&updater);
-    if check_only {
-        cmd.arg("--check");
+fn is_executable_file(path: &Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() {
+        return false;
     }
-    let status = cmd.status().map_err(|source| SelfUpdateError::Spawn {
-        path: updater,
-        source,
-    })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+pub fn run() -> Result<ExitCode, SelfUpdateError> {
+    let updater = find_updater().ok_or(SelfUpdateError::UpdaterNotFound)?;
+    let status = Command::new(&updater)
+        .status()
+        .map_err(|source| SelfUpdateError::Spawn {
+            path: updater,
+            source,
+        })?;
     if status.success() {
         Ok(ExitCode::SUCCESS)
     } else {

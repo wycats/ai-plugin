@@ -45,8 +45,8 @@ pub fn resolve_plugin_root(explicit: Option<&Path>) -> Result<PathBuf, SessionSt
     let raw = if let Some(path) = explicit {
         path.to_path_buf()
     } else if let Some(env_path) = std::env::var_os("PLUGIN_ROOT")
-        .or_else(|| std::env::var_os("CLAUDE_PLUGIN_ROOT"))
         .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var_os("CLAUDE_PLUGIN_ROOT").filter(|v| !v.is_empty()))
     {
         PathBuf::from(env_path)
     } else {
@@ -62,8 +62,7 @@ pub fn resolve_plugin_root(explicit: Option<&Path>) -> Result<PathBuf, SessionSt
 pub fn canonicalize_clean(path: &Path) -> std::io::Result<PathBuf> {
     let canonical = fs::canonicalize(path)?;
     #[cfg(windows)]
-    {
-        let s = canonical.to_string_lossy();
+    if let Some(s) = canonical.to_str() {
         if let Some(stripped) = s.strip_prefix(r"\\?\UNC\") {
             return Ok(PathBuf::from(format!(r"\\{stripped}")));
         }
