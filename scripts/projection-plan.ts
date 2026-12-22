@@ -178,7 +178,7 @@ export function createProjectionPlan(
     throw new Error("Claude persistent delivery reserves the skill name 'setup-guidance' for project installation.");
   }
   return { target, resources, profileResources, outputBySourcePath, supportCopies,
-    includesSourceHooks: target === VSCODE_TARGET || target === "claude-code",
+    includesSourceHooks: target === VSCODE_TARGET || target === "claude-code" || target === ANTIGRAVITY_TARGET,
     ...(persistentResources.length ? { persistentInstructions: {
       resources: persistentResources,
       delivery: target === ANTIGRAVITY_TARGET ? "native-rules" as const : target === "claude-code" ? "claude-project-import" as const : "session-start" as const,

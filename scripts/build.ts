@@ -17,7 +17,6 @@ import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 import { stringify } from "yaml";
 import { parseResourceFrontmatter, serializeResourceFrontmatter } from "./resource-frontmatter.ts";
-import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import {
   discoverResourceFiles,
   type DiscoveredResource,
@@ -351,10 +350,7 @@ async function buildAgent(
 async function readHookManifests(files: string[]): Promise<HookManifest[]> {
   return Promise.all(files.map(async file => {
     try {
-      const manifest = parseHookManifest(JSON.parse(await readFile(file, "utf8")) as unknown);
-      const scriptPath = join(ROOT, "scripts", "hooks", manifest.script);
-      if (!(await stat(scriptPath)).isFile()) throw new Error(`Hook script is not a file: ${scriptPath}`);
-      return manifest;
+      return parseHookManifest(JSON.parse(await readFile(file, "utf8")) as unknown);
     } catch (error) {
       throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
@@ -363,7 +359,6 @@ async function readHookManifests(files: string[]): Promise<HookManifest[]> {
 
 /**
  * Assemble authored hooks and generated persistent delivery into one manifest.
- * Copy the authored runtime only when that target includes authored hooks.
  */
 async function buildHooks(
   outDir: string,
@@ -375,47 +370,11 @@ async function buildHooks(
     plan.persistentInstructions?.delivery, config.hookMatchers);
   if (!projected) return [];
 
-  if (manifests.length) {
-    await cp(join(ROOT, "scripts", "hooks"), join(outDir, "scripts", "hooks"), { recursive: true });
-    await copyAgentHooksPackage(outDir);
-  }
-  const { pluginPath, hooks } = projected;
+  const { pluginPath, document } = projected;
   const destination = join(outDir, pluginPath);
   await mkdir(dirname(destination), { recursive: true });
-  await writeFile(destination, JSON.stringify({ hooks }, null, 2) + "\n");
+  await writeFile(destination, JSON.stringify(document, null, 2) + "\n");
   return [pluginPath];
-}
-
-async function copyAgentHooksPackage(outDir: string): Promise<void> {
-  const hooksPkg = join(ROOT, "packages", "agent-hooks");
-  const hooksDest = join(outDir, "node_modules", "@wycats", "agent-hooks");
-
-  await mkdir(join(hooksDest, "src"), { recursive: true });
-
-  const packageJson = JSON.parse(
-    await readFile(join(hooksPkg, "package.json"), "utf-8"),
-  ) as Record<string, unknown>;
-  packageJson.exports = { ".": "./src/index.js" };
-
-  await writeFile(
-    join(hooksDest, "package.json"),
-    JSON.stringify(packageJson, null, 2) + "\n",
-  );
-  await cp(join(hooksPkg, "tools.json"), join(hooksDest, "tools.json"));
-
-  const runtimeSource = await readFile(
-    join(hooksPkg, "src", "index.ts"),
-    "utf-8",
-  );
-  const { outputText } = transpileModule(runtimeSource, {
-    compilerOptions: {
-      target: ScriptTarget.ES2024,
-      module: ModuleKind.ESNext,
-    },
-    fileName: join(hooksPkg, "src", "index.ts"),
-  });
-
-  await writeFile(join(hooksDest, "src", "index.js"), outputText);
 }
 
 async function writeProjectedResource(
@@ -671,24 +630,24 @@ async function build() {
   await writeFile(join(outDir, "context-delivery.json"), JSON.stringify(contextDeliveryIndex(composition, plan), null, 2) + "\n");
   await writeFile(join(outDir, "projection-resources.json"), JSON.stringify(projectionResourceMap(plan), null, 2) + "\n");
 
-  const packageJson = isPi
-    ? {
-        name: pluginMeta.name,
-        version: pluginMeta.version,
-        description: `${pluginMeta.description} Pi projection.`,
-        private: true,
-        keywords: ["pi-package"],
-        engines: { node: ">=24.0.0" },
-        pi: {
-          skills: plan.resources.filter(({ resource, exposure }) => resource.kind === "workflow" && exposure === "public").map(({ pluginPath }) => posix.dirname(pluginPath)),
-          subagents: { agents: ["./agents"] },
-        },
-      }
-    : { type: "module", engines: { node: ">=24.0.0" } };
-  await writeFile(
-    join(outDir, "package.json"),
-    JSON.stringify(packageJson, null, 2) + "\n",
-  );
+  if (isPi) {
+    const packageJson = {
+      name: pluginMeta.name,
+      version: pluginMeta.version,
+      description: `${pluginMeta.description} Pi projection.`,
+      private: true,
+      keywords: ["pi-package"],
+      engines: { node: ">=24.0.0" },
+      pi: {
+        skills: plan.resources.filter(({ resource, exposure }) => resource.kind === "workflow" && exposure === "public").map(({ pluginPath }) => posix.dirname(pluginPath)),
+        subagents: { agents: ["./agents"] },
+      },
+    };
+    await writeFile(
+      join(outDir, "package.json"),
+      JSON.stringify(packageJson, null, 2) + "\n",
+    );
+  }
 
   const mcpServers = config.mcpServers ?? DEFAULT_BOARD_MCP_SERVERS;
 
@@ -696,7 +655,7 @@ async function build() {
     await writeAntigravityManifest(outDir, pluginMeta);
     const mcpPath = await writeHostMcpConfig("antigravity", outDir, mcpServers);
     console.log(`Built to ${relative(ROOT, outDir)}/`);
-    console.log(`  agents: ${String(agentPaths.length)}, skills: ${String(allSkillPaths.length)}`);
+    console.log(`  agents: ${String(agentPaths.length)}, skills: ${String(allSkillPaths.length)}, hooks: ${String(hookPaths.length)}`);
     console.log("  persistent guidance: native always-on rules");
     if (mcpPath) console.log(`  mcp: ${mcpPath}`);
   } else if (isPi) {

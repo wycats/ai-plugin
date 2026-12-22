@@ -342,11 +342,11 @@
       }
     },
     "hookMatchers": {
-      "description": "Claude Code hook matcher strings keyed by neutral hook tool name. Used when building consolidated hooks.json.",
+      "description": "Host hook matcher strings keyed by neutral hook tool name. Used when building hooks.json.",
       "type": "object",
       "properties": {
         "terminal": {
-          "description": "Matcher for terminal hooks, e.g. Bash.",
+          "description": "Matcher for terminal hooks, e.g. Bash or run_command.",
           "type": "string"
         },
         "edit": {

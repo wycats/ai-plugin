@@ -42,7 +42,7 @@ export function formatAntigravityReadme(options: AntigravityReadmeOptions): stri
     sections.push("Install or update with `agy plugin install <this-directory>`.");
   }
   sections.push(
-    "Start a new Antigravity conversation to load updated skills, native agents, and always-on rules (reload Antigravity if `mcp_config.json` changed). This package includes skills, native agents, always-on rules, and MCP configuration. See `projection-capabilities.json` for qualified behavior and omissions.",
+    "Start a new Antigravity conversation to load updated skills, native agents, always-on rules, and hooks (reload Antigravity if `mcp_config.json` changed). This package includes skills, native agents, always-on rules, `hooks.json` (dispatched via `wycats-plugin`), and MCP configuration. See `projection-capabilities.json` for qualified behavior and omissions.",
   );
   if (sourceCommit) {
     sections.push(`Built from \`main\` commit \`${sourceCommit}\`.`);
@@ -76,9 +76,9 @@ export async function writeAntigravityManifest(
       automaticLinkedBodyPreloading: false,
     },
     agents: "native agents; mainAgent follows canonical user visibility; tools use configured mappings",
+    hooks: "hooks.json (dispatched via wycats-plugin companion binary)",
     mcp: "mcp_config.json (default glade-board server with GLADE_ORIGIN_HOST=antigravity)",
     omitted: [
-      "authored policy and observer hooks (their event and tool envelopes require separate qualification)",
       "nonpersistent Copilot instructions",
     ],
     defaultToolMapping: {

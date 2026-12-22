@@ -12,8 +12,8 @@ differently, even when they offer similar editing interfaces.
 Every push to `main` publishes a self-contained Antigravity plugin snapshot to
 the `antigravity-plugin` branch. Install or update on macOS, Linux, or Windows
 with one command (no local checkout or build step required; requires `git` on
-`PATH`, plus `glade-board` on `PATH` if using the bundled `glade-board` MCP
-server):
+`PATH`, `wycats-plugin` on `PATH` for the bundled `publish-guard` hook, and
+`glade-board` on `PATH` if using the bundled `glade-board` MCP server):
 
 ```sh
 agy plugin install https://github.com/wycats/ai-plugin/tree/antigravity-plugin
@@ -113,7 +113,7 @@ Our `vscode` target configures Copilot. Antigravity uses a separate agent host:
 | Building together | Generated SessionStart hook | Native `always_on` rule |
 | MCP servers | Configured `mcpServers` (default `glade-board` with `GLADE_ORIGIN_HOST=vscode`) | `mcp_config.json` (default `glade-board` with `GLADE_ORIGIN_HOST=antigravity`) |
 | Other instructions | Copilot instruction files | Omitted in this initial target |
-| Authored policy/observer hooks | Included through the Copilot hook envelope | Omitted pending event and tool-envelope qualification |
+| Authored policy hooks | Included through `com.github.copilot/hooks/hooks.json` (`wycats-plugin`) | Included through root `hooks.json` (`publish-guard` via `wycats-plugin`) |
 | Installation | Local plugin-location setting or published package | `agy plugin install`, shared global plugin directory |
 
 The default package bundles `glade-board` in `mcp_config.json` (running

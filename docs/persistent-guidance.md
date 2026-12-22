@@ -36,32 +36,34 @@ policy hooks; Claude includes authored hooks while delivering persistent prose
 through its project import. A package with no selected persistent instructions
 has no persistent-delivery runtime or registration.
 
-Delivery adapters consume that prose. Codex and VS Code register a
-`persistent-context-hook.mjs` wrapper on `SessionStart`, alongside existing host
-hooks. The wrapper owns the hook envelope and output budget. Claude's
-`claude-guidance.mjs` installer calls the renderer directly and exports the
-prose to a named project. Each target owns its delivery mechanism, lifecycle,
-and instruction priority; the source declares persistent availability.
+Delivery adapters consume that payload through the `wycats-plugin` companion
+binary. Codex and VS Code register `wycats-plugin session-start` on
+`SessionStart`, alongside existing host hooks. The binary owns the hook
+envelope and output budget. Claude's `wycats-plugin claude-guidance`
+subcommand reads the same `scripts/persistent-context.json` payload and exports
+the prose to a named project. Each target owns its delivery mechanism,
+lifecycle, and instruction priority; the source declares persistent
+availability.
 
-The build bundles these runtime entry points and their dependencies with esbuild.
-Installed packages need Node.js but do not require a separate dependency install.
-The Claude installer validates its saved installation record with a Zod schema
-before checking that the managed files still match it.
+The build emits `scripts/persistent-context.json` (and Claude's `setup-guidance`
+skill) with no bundled JavaScript runtime or Node.js dependency on end-user
+machines. `wycats-plugin claude-guidance` strictly validates its saved
+installation record before checking that the managed files still match it.
 
 Antigravity instead projects each persistent document to `rules/<name>.md`
 with `trigger: always_on`. It preserves the body and rewrites links relative to
-that rule. Native rules require neither a context payload nor a Node hook.
-Runtime context delivery and compaction behavior still need a receiving-context
-probe; package validation establishes the envelope and paths.
+that rule. Native rules require neither a context payload nor a session-start
+hook. Runtime context delivery and compaction behavior still need a
+receiving-context probe; package validation establishes the envelope and paths.
 
 ## Delivery by target
 
 | Target | Package entry | Delivery and limits |
 | --- | --- | --- |
 | Codex | `hooks/hooks.json`, discovered by the compatibility plugin manifest | `SessionStart` adds developer context on startup, clear, and after root-session compaction. Resume retains the earlier context. The matcher excludes resume and fork to avoid appending another copy. Plugin hooks require host trust review. |
-| Claude Code | `/wycats:setup-guidance` or `scripts/claude-guidance.mjs install --project <directory>` | Explicit setup adds a project `CLAUDE.md` import of the complete generated story. Native instruction context survives resume and compaction and coexists with output styles. It is user-message context, not system-role text. Refresh the export after plugin updates; remove it separately when uninstalling. No persistent-context hook is registered. |
+| Claude Code | `/wycats:setup-guidance` or `wycats-plugin claude-guidance install --project <directory> --plugin-root <plugin>` | Explicit setup adds a project `CLAUDE.md` import of the complete generated story. Native instruction context survives resume and compaction and coexists with output styles. It is user-message context, not system-role text. Refresh the export after plugin updates; remove it separately when uninstalling. No persistent-context hook is registered. |
 | VS Code Local harness | `com.github.copilot/hooks/hooks.json` | `SessionStart` adds conversation context on the first prompt. Restoration after compaction is not established. The persistent document is excluded from native rule discovery to avoid a second activation path. |
-| Antigravity | `rules/<name>.md` | Native `always_on` rules; no generated context hook or authored policy hooks. Package validation and CLI discovery verified; model delivery remains unqualified. |
+| Antigravity | `rules/<name>.md` | Native `always_on` rules; no generated context hook (authored policy hooks ship separately in root `hooks.json`). Package validation and CLI discovery verified; model delivery remains unqualified. |
 | Pi Recon profile | Omitted | The current profile supports a bounded Recon workflow. Its capability report records the omission. Adding the full story needs a deliberate profile expansion and verification of its linked workflows. |
 
 These mappings follow the [Codex plugin contract](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks),

@@ -1,8 +1,8 @@
 {
   "type": "policy",
-  "name": "pnpm-enforcement",
+  "name": "publish-guard",
   "events": ["PreToolUse"],
   "tool": "terminal",
-  "script": "enforce-pnpm.ts",
+  "subcommand": "publish-guard",
   "timeout": 5
 }

@@ -26,8 +26,8 @@ Look for `wycats@wycats` in `installed`, with `installed: true` and
 1. Open Codex in a project you want to work on: `codex -C /path/to/project`.
 2. Enter `/hooks` in the Codex chat input. Find the `SessionStart` hook from
    the `wycats` plugin and review its source and command. The command runs
-   `scripts/persistent-context-hook.mjs` through `node`, so Node.js must be
-   available in the environment where Codex runs.
+   `wycats-plugin session-start`, so the `wycats-plugin` binary must be
+   installed on `PATH` (no Node.js runtime is required).
 3. Trust that hook after reviewing it, then start a fresh chat. You can exit
    the CLI and run `codex -C /path/to/project` again. The fresh session lets the
    now-trusted startup hook run.
@@ -201,14 +201,15 @@ For direct terminal use, a local build is:
 
 ```sh
 node scripts/build.ts --config config.claude-code.example.json
-node out/claude-code/scripts/claude-guidance.mjs install --project /path/to/project --dry-run
-node out/claude-code/scripts/claude-guidance.mjs install --project /path/to/project
+wycats-plugin claude-guidance install --project /path/to/project --plugin-root ./out/claude-code --dry-run
+wycats-plugin claude-guidance install --project /path/to/project --plugin-root ./out/claude-code
 ```
 
-For a marketplace installation, run `scripts/claude-guidance.mjs` from the
-installed plugin directory instead of `out/claude-code`. Choose the package
-version you intend to use; the command resolves links against its own location.
-It requires an explicit project directory and does not change user-wide settings.
+For a marketplace installation, pass the installed plugin directory to
+`--plugin-root` instead of `./out/claude-code` (or set `CLAUDE_PLUGIN_ROOT`).
+Choose the package version you intend to use; the command resolves links
+against that plugin root. It requires an explicit project directory and does
+not change user-wide settings.
 
 The command appends a marked import to the project's `CLAUDE.md`, preserving
 existing text, and writes the complete prose to
@@ -235,8 +236,8 @@ plugin but does not opt projects into persistent guidance or refresh their files
 Before removing the plugin, remove its companion instructions:
 
 ```sh
-node /path/to/installed/plugin/scripts/claude-guidance.mjs remove --project /path/to/project --dry-run
-node /path/to/installed/plugin/scripts/claude-guidance.mjs remove --project /path/to/project
+wycats-plugin claude-guidance remove --project /path/to/project --plugin-root /path/to/installed/plugin --dry-run
+wycats-plugin claude-guidance remove --project /path/to/project --plugin-root /path/to/installed/plugin
 ```
 
 Removal deletes the managed import and generated files. It preserves later user

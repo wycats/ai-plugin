@@ -70,10 +70,10 @@ export const buildConfigSchema = z.strictObject({
   toolGroups: toolGroupsSchema,
   mcpServers: z.record(z.string(), mcpServerSchema).optional().describe("Optional stdio MCP servers projected into host-native plugin manifests (defaults to glade-board mcp when omitted on supported hosts). Pass {} to disable MCP projection."),
   hookMatchers: z.object({
-    "terminal": z.string().optional().describe("Matcher for terminal hooks, e.g. Bash."),
+    "terminal": z.string().optional().describe("Matcher for terminal hooks, e.g. Bash or run_command."),
     "edit": z.string().optional().describe("Matcher for edit hooks, e.g. Write|Edit|MultiEdit."),
   }).catchall(z.string()).optional()
-    .describe("Claude Code hook matcher strings keyed by neutral hook tool name. Used when building consolidated hooks.json."),
+    .describe("Host hook matcher strings keyed by neutral hook tool name. Used when building hooks.json."),
 }).meta({
   title: "Plugin Config",
   description: "Configuration for building the agent plugin. Maps abstract role names to concrete model strings and tool identifiers for your environment.",

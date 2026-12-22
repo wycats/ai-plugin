@@ -248,6 +248,7 @@ void test("plans select persistent delivery independently of authored hooks", as
     const expected = [
       ["vscode", true, "session-start"],
       ["claude-code", true, "claude-project-import"],
+      ["antigravity", true, "native-rules"],
       ["codex", false, "session-start"],
       ["pi", false, undefined],
     ] as const;
