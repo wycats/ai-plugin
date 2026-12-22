@@ -22,12 +22,9 @@ targets = [
   "aarch64-unknown-linux-gnu",
   "x86_64-unknown-linux-gnu",
   "x86_64-pc-windows-msvc",
-  "aarch64-pc-windows-msvc",
 ]
 
-# Enable once the Azure Artifact Signing Public Trust certificate profile is created,
-# then re-run `dist generate` to regenerate .github/workflows/release.yml:
-# [dist.azure-windows-sign]
-# endpoint = "https://eus.codesigning.azure.net/"
-# account-name = "wycats-signing"
-# certificate-profile-name = "wycats-public-trust"
+[dist.azure-windows-sign]
+endpoint = "https://eus.codesigning.azure.net/"
+account-name = "wycats-signing"
+certificate-profile-name = "wycats-public-trust"
