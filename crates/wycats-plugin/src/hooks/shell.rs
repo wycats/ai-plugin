@@ -218,6 +218,9 @@ impl Extractor {
             CompoundCommand::CaseClause(clause) => {
                 self.scan_word(&clause.value);
                 for item in &clause.cases {
+                    for pattern in &item.patterns {
+                        self.scan_word(pattern);
+                    }
                     if let Some(cmd) = &item.cmd {
                         self.walk_compound_list(cmd);
                     }
@@ -890,6 +893,9 @@ mod tests {
 
         let ext_test = extract_invocations("[[ $(npm publish) == ok ]]");
         assert!(ext_test.iter().any(|c| c == &["npm", "publish"]));
+
+        let case_pat = extract_invocations("case x in \"$(npm publish)\") :;; esac");
+        assert!(case_pat.iter().any(|c| c == &["npm", "publish"]));
     }
 
     #[test]

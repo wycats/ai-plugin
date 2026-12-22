@@ -180,14 +180,26 @@ pub(super) fn is_env_assignment(token: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// Returns `true` iff `--<name>` (or an optional short alias such as `'n'` or `'d'`)
-/// is enabled in `args` before `--`, honoring later `--<name>=false` and
-/// `--no-<name>` negations.
-pub(super) fn has_bool_flag(args: &[String], name: &str, short: Option<char>) -> bool {
+/// Returns `true` iff `--<name>` (or an optional exact short alias such as `'n'`
+/// or `'d'`) is enabled in `args` before `--`, honoring later `--<name>=false`
+/// and `--no-<name>` negations and skipping argument values of `value_flags`
+/// (so e.g. `--title --draft` is not mistaken for `--draft`).
+pub(super) fn has_bool_flag(
+    args: &[String],
+    name: &str,
+    short: Option<char>,
+    value_flags: &[&str],
+) -> bool {
     let mut enabled = false;
-    for arg in args {
+    let mut i = 0;
+    while i < args.len() {
+        let arg = args[i].as_str();
         if arg == "--" {
             break;
+        }
+        if consumes_next_arg(arg, value_flags) {
+            i = (i + 2).min(args.len());
+            continue;
         }
         if let Some(long) = arg.strip_prefix("--") {
             if long == name {
@@ -208,8 +220,27 @@ pub(super) fn has_bool_flag(args: &[String], name: &str, short: Option<char>) ->
         {
             enabled = true;
         }
+        i += 1;
     }
     enabled
+}
+
+fn consumes_next_arg(arg: &str, value_flags: &[&str]) -> bool {
+    if value_flags.contains(&arg) {
+        return true;
+    }
+    // Bundled short flags ending in a value-taking short flag (e.g. `-pt <title>`).
+    if let Some(cluster) = arg.strip_prefix('-')
+        && !cluster.starts_with('-')
+        && cluster.len() > 1
+        && cluster.chars().all(|c| c.is_ascii_alphabetic())
+        && let Some(last) = cluster.as_bytes().last().copied()
+    {
+        return value_flags
+            .iter()
+            .any(|f| f.len() == 2 && f.starts_with('-') && f.as_bytes()[1] == last);
+    }
+    false
 }
 
 #[cfg(test)]
@@ -281,31 +312,63 @@ mod tests {
 
     #[test]
     fn bool_flag_honors_negation_exact_short_and_double_dash() {
-        assert!(has_bool_flag(&vec_s(&["--dry-run"]), "dry-run", None));
+        assert!(has_bool_flag(&vec_s(&["--dry-run"]), "dry-run", None, &[]));
         assert!(!has_bool_flag(
             &vec_s(&["--dry-run", "--dry-run=false"]),
             "dry-run",
-            None
+            None,
+            &[]
         ));
         assert!(!has_bool_flag(
             &vec_s(&["--dry-run", "--no-dry-run"]),
             "dry-run",
-            None
+            None,
+            &[]
         ));
-        assert!(has_bool_flag(&vec_s(&["-n"]), "dry-run", Some('n')));
+        assert!(has_bool_flag(&vec_s(&["-n"]), "dry-run", Some('n'), &[]));
         // Attached short option values containing the letter must NOT match.
-        assert!(!has_bool_flag(&vec_s(&["-Fjson"]), "dry-run", Some('n')));
-        assert!(!has_bool_flag(&vec_s(&["-pplugin"]), "dry-run", Some('n')));
-        assert!(!has_bool_flag(&vec_s(&["-tprod"]), "draft", Some('d')));
+        assert!(!has_bool_flag(
+            &vec_s(&["-Fjson"]),
+            "dry-run",
+            Some('n'),
+            &[]
+        ));
+        assert!(!has_bool_flag(
+            &vec_s(&["-pplugin"]),
+            "dry-run",
+            Some('n'),
+            &[]
+        ));
+        assert!(!has_bool_flag(
+            &vec_s(&["-tprod"]),
+            "draft",
+            Some('d'),
+            &[]
+        ));
+        // Values passed to value-taking options must NOT be mistaken for exemption flags.
+        assert!(!has_bool_flag(
+            &vec_s(&["--title", "--draft", "--notes", "body"]),
+            "draft",
+            Some('d'),
+            &["-t", "--title", "-n", "--notes"]
+        ));
+        assert!(!has_bool_flag(
+            &vec_s(&["-pt", "--draft"]),
+            "draft",
+            Some('d'),
+            &["-t", "--title"]
+        ));
         assert!(!has_bool_flag(
             &vec_s(&["--", "--dry-run"]),
             "dry-run",
-            Some('n')
+            Some('n'),
+            &[]
         ));
         assert!(!has_bool_flag(
             &vec_s(&["-n=false"]),
             "dry-run",
-            Some('n')
+            Some('n'),
+            &[]
         ));
     }
 }

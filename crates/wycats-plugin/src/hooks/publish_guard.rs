@@ -29,24 +29,90 @@ struct Exemption {
     long: &'static str,
     short: Option<char>,
     scope: ExemptionScope,
+    value_flags: &'static [&'static str],
 }
+
+const NPM_PUBLISH_VALUE_FLAGS: &[&str] = &[
+    "--prefix",
+    "-C",
+    "--registry",
+    "--userconfig",
+    "--workspace",
+    "-w",
+    "--tag",
+    "--access",
+    "--otp",
+    "--provenance-file",
+    "--dir",
+    "--filter",
+    "-F",
+    "--workspace-concurrency",
+    "--publish-branch",
+    "--cwd",
+    "-c",
+    "--config",
+    "--token",
+    "--directory",
+    "--project",
+    "--config-file",
+    "--publish-url",
+    "--index",
+    "--username",
+    "-u",
+    "--password",
+    "-p",
+    "--repository",
+    "-r",
+];
 
 const DRY_RUN_ANY: Option<Exemption> = Some(Exemption {
     long: "dry-run",
     short: None,
     scope: ExemptionScope::WholeCommand,
+    value_flags: NPM_PUBLISH_VALUE_FLAGS,
 });
 
 const CARGO_DRY_RUN: Option<Exemption> = Some(Exemption {
     long: "dry-run",
     short: Some('n'),
     scope: ExemptionScope::SubcommandArgs,
+    value_flags: &[
+        "--token",
+        "--index",
+        "--registry",
+        "-p",
+        "--package",
+        "--target",
+        "--target-dir",
+        "--manifest-path",
+        "-F",
+        "--features",
+        "-j",
+        "--jobs",
+        "--color",
+        "--config",
+        "-C",
+        "-Z",
+    ],
 });
 
 const GH_DRAFT: Option<Exemption> = Some(Exemption {
     long: "draft",
     short: Some('d'),
     scope: ExemptionScope::SubcommandArgs,
+    value_flags: &[
+        "-t",
+        "--title",
+        "-n",
+        "--notes",
+        "-F",
+        "--notes-file",
+        "--notes-start-tag",
+        "--target",
+        "--discussion-category",
+        "-R",
+        "--repo",
+    ],
 });
 
 #[derive(Debug, Clone, Copy)]
@@ -110,7 +176,12 @@ impl ToolRules {
                     ExemptionScope::WholeCommand => args,
                     ExemptionScope::SubcommandArgs => subcommand_args,
                 };
-                if has_bool_flag(flag_args, exemption.long, exemption.short) {
+                if has_bool_flag(
+                    flag_args,
+                    exemption.long,
+                    exemption.short,
+                    exemption.value_flags,
+                ) {
                     return None;
                 }
             }
@@ -255,6 +326,7 @@ const TOOL_RULES: &[(&str, ToolRules)] = &[
             OptionSpec::with_value_flags(&["-R", "--repo", "--hostname"]),
             &[
                 SubcommandRule::new(&["release", "create"], "gh release create", GH_DRAFT),
+                SubcommandRule::new(&["release", "new"], "gh release create", GH_DRAFT),
                 SubcommandRule::new(&["release", "upload"], "gh release upload", None),
             ],
         ),
@@ -327,9 +399,12 @@ mod tests {
             "npx -y @vscode/vsce@latest publish",
             "npx -c'npm publish'",
             "gh release create v1.0.0 --generate-notes",
+            "gh release new v1.0.0 --generate-notes",
             "gh release create v1.0.0 -tprod",
+            "gh release create v1.0.0 --title '--draft' --notes notes",
             "gh -R owner/repo release create v1.0.0 --draft=false",
             "gh release upload v1.0.0 dist/app.tar.gz",
+            "case x in \"$(npm publish)\") :;; esac",
             // Compound / wrapped / subshell / nested forms:
             "pnpm test && npm publish",
             "pnpm publish --dry-run && npm publish",
@@ -373,6 +448,7 @@ mod tests {
             "poetry publish --dry-run",
             "gh release create v1.0.0 --draft",
             "gh release create v1.0.0 -d",
+            "gh release new v1.0.0 --draft",
             "npm view @wycats/pkg version",
             "npm info @wycats/pkg",
             "npm pack",
