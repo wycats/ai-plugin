@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/wycats-plugin"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/wycats/ai-plugin"
+homepage = "https://ai.wycats.dev/"
+rust-version = "1.88"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_imports = "deny"
+unused_variables = "deny"
+dead_code = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Profile used by `dist` (cargo-dist) for release builds.
+[profile.dist]
+inherits = "release"
+lto = "thin"
