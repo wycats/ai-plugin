@@ -1,8 +1,9 @@
 name: Publish to WinGet
 
 on:
-  release:
-    types: [released]
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       release-tag:
@@ -15,6 +16,14 @@ permissions:
 
 jobs:
   publish-winget:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        startsWith(github.event.workflow_run.head_branch, 'v') &&
+        !contains(github.event.workflow_run.head_branch, '-')
+      )
     runs-on: windows-latest
     steps:
       - name: Check WinGet token configuration
@@ -36,5 +45,5 @@ jobs:
         with:
           identifier: wycats.wycats-plugin
           installers-regex: '\.msi$'
-          release-tag: ${{ inputs.release-tag || github.event.release.tag_name }}
+          release-tag: ${{ inputs.release-tag || github.event.workflow_run.head_branch }}
           token: ${{ secrets.WINGET_TOKEN }}
