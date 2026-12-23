@@ -46,4 +46,6 @@ jobs:
           identifier: wycats.wycats-plugin
           installers-regex: '\.msi$'
           release-tag: ${{ inputs.release-tag || github.event.workflow_run.head_branch }}
+          release-notes-url: https://github.com/${{ github.repository }}/releases/tag/${{ inputs.release-tag || github.event.workflow_run.head_branch }}
+          fork-user: wycatsbot
           token: ${{ secrets.WINGET_TOKEN }}
