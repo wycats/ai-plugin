@@ -1,11 +1,11 @@
 # Work stack
 
-Updated 10 December 2026. The website and plugin release is complete, and the
-December 10 baseline consolidation brings Codex and Antigravity back onto one
-`main` track. Our next concrete trial of the editorial-judgment cue is revising
-[site/TRYING.md](site/TRYING.md) so the first-use guide reflects Antigravity and
-Codex Desktop's project-first hook setup. The larger behavior experiments and
-the local collaboration-tools MCP wrapper remain parked.
+Updated 22 December 2026. The website, plugin release, and `wycats-plugin`
+cross-host native runtime rollout are complete. Our next concrete trial of the
+editorial-judgment cue remains revising [site/TRYING.md](site/TRYING.md) so the
+first-use guide reflects Antigravity and Codex Desktop's project-first hook
+setup. The larger behavior experiments and the local collaboration-tools MCP
+wrapper remain parked.
 
 ## Next use of editorial judgment
 
@@ -76,11 +76,27 @@ these records. The same explanation could also help brief another agent.
   and Desktop plugin update documentation in [README.md](README.md) and
   [docs/setup.md](docs/setup.md) from the December 3 collaboration-tools trial
   while leaving the local MCP runtime wrapper parked.
+- **`wycats-plugin` cross-host runtime and signed releases.** PRs
+  [#109](https://github.com/wycats/ai-plugin/pull/109) through
+  [#112](https://github.com/wycats/ai-plugin/pull/112) introduced the native
+  Rust `wycats-plugin` runtime (publish-guard hook, session-start guidance,
+  `doctor`, `claude-guidance`, and `self-update`), cut over all host manifests
+  from bundled Node/JS hook scripts, shipped Authenticode-signed `v0.1.1`
+  Windows MSI releases via Azure Artifact Signing, submitted the initial WinGet
+  package ([microsoft/winget-pkgs#514757](https://github.com/microsoft/winget-pkgs/pull/514757),
+  passing all 10 checks and awaiting moderator merge), and wired automated
+  future WinGet updates through the dedicated `wycatsbot` fork.
+- **Grill workflow (`grill`).** PRs
+  [#98](https://github.com/wycats/ai-plugin/pull/98) and
+  [#105](https://github.com/wycats/ai-plugin/pull/105) added the cross-harness
+  interview workflow, followed by empirical tuning of grounded working defaults,
+  selective inspection, and conviction-preserving closes.
 
 All publication workflows and the website deployment succeeded through
-[#77](https://github.com/wycats/ai-plugin/pull/77). Merging to `main` publishes
-the plugin and deploys the site. The user approves the merge after checks and
-review. Antigravity remains updated explicitly via `pnpm install:antigravity`.
+[#112](https://github.com/wycats/ai-plugin/pull/112). Merging to `main`
+publishes the plugin and deploys the site. The user approves the merge after
+checks and review. Antigravity remains updated explicitly via
+`pnpm install:antigravity`.
 
 ## Parked experiments
 
