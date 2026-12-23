@@ -974,7 +974,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 63,
+      "canonicalLine": 64,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -985,7 +985,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 107,
+      "canonicalLine": 108,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -996,7 +996,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 126,
+      "canonicalLine": 127,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/joint-reading/SKILL.md",
@@ -1006,7 +1006,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 138,
+      "canonicalLine": 139,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/collaborative-grounding/SKILL.md",
@@ -1016,7 +1016,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 183,
+      "canonicalLine": 195,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/relational-continuity/SKILL.md",
@@ -1026,7 +1026,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 206,
+      "canonicalLine": 231,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/triage-loose-ends/SKILL.md",
@@ -1036,7 +1036,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 208,
+      "canonicalLine": 233,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/vision-steering/SKILL.md",
@@ -1046,7 +1046,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 209,
+      "canonicalLine": 234,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/steer-by-vision/SKILL.md",
