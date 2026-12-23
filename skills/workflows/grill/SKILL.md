@@ -144,10 +144,10 @@ contradiction in the rest of the plan.
 
 ## Match the medium to the moment
 
-Always stage the concrete collision in visible prose before presenting a
-structured card so the user sees what is at stake before looking at choices;
-never fire a bare question card without context. Then match the interaction
-medium to how sharp the fork actually is:
+Stage the concrete collision in visible prose — not only in private reasoning —
+before presenting a structured card so the user sees what is at stake before
+looking at choices. Then match the interaction medium to how sharp the fork
+actually is:
 
 - **Structured question cards for sharp forks.** Frame each option as a
   competing user experience or concrete outcome so the user can judge directly
@@ -252,10 +252,10 @@ without coupling its judgment to any single host UI:
 - **Structured question tools:** When a fork is sharp, use the host's native
   structured question tool when available (such as `ask_question`,
   `request_user_input`, or `AskUserQuestion`), falling back to numbered prose
-  choices where no structured tool exists. Emit the brief staging prose in the
-  same turn before the card (or carry the compact stakes in the question text
-  when a host suppresses surrounding prose) so the user is never handed
-  unexplained options. Leave structured cards aside whenever a turn needs an
+  choices where no structured tool exists. Emit the brief staging prose as
+  visible text alongside the card (or carry the compact stakes in the question
+  text when a host suppresses surrounding prose) so the options arrive with
+  their stakes attached. Leave structured cards aside whenever a turn needs an
   open prose reaction or an explanation of stakes after pushback.
 - **Host built-in interview commands and modes:** Some hosts ship a generic
   interview prompt (such as Antigravity's `/grill-me`) that asks the agent to
