@@ -7,7 +7,7 @@ description: >-
   command such as /grill-me or plan-mode questioning). Grounds in observable
   state first, surfaces load-bearing tensions with adaptive posture, asks
   high-leverage questions one at a time, and stops at the load-bearing boundary
-  with visible defaults.
+  with grounded working defaults.
 metadata:
   wycats.kind: workflow
   wycats.user-invocable: "true"
@@ -23,8 +23,8 @@ observable reality first, adapt the grilling posture to what is in front of
 you, and stop once the load-bearing choices are settled.
 
 This workflow has three phases: ground and surface what is at stake, run an
-adaptive one-question-at-a-time grill, then close with settled decisions
-alongside visible defaults. The middle phase is the core:
+adaptive one-question-at-a-time grill, then close by separating committed
+decisions from lightly held working defaults. The middle phase is the core:
 [let each answer reshape what remains worth asking](../../stances/diagnostic-questioning/SKILL.md "composition:load")
 and [give emerging intuitions room to become clear](../../stances/socratic-elicitation/SKILL.md "composition:load")
 before locking them into choices.
@@ -36,16 +36,17 @@ before locking them into choices.
 2. while load-bearing tensions remain (holding file edits until the grill converges):
      pick the highest-leverage unresolved question (one axis per turn)
      adapt posture to the material (illuminate, stress-test, or extract constraints)
-     stage the stakes briefly in prose, then ask via structured card or open prose reaction
+     stage the stakes briefly in visible prose, then ask via structured card or open prose reaction
      if the user hesitates, asks "why?", or questions a framing:
        reply in plain prose without a structured card before asking again
      if the user accepts your recommendation several turns in a row:
        check whether you crossed below the load-bearing line; jump to the next real tension or wrap up
      re-rank, collapse, or drop remaining questions based on what the answer changed
 3. Close at the load-bearing boundary
-   Present settled decisions (with reasoning) + remaining defaults framed as crisp one-line tradeoffs (X rather than Y)
+   Verify every candidate default is grounded, local, and cheap to reverse (keep public surfaces, debt retention, or unverified tool choices in step 2)
+   Present committed Decisions (with reasoning) separately from Working defaults (held lightly, with the assumption and revisit trigger — including provisional mid-grill accepts)
    When confirming before edits or an unconfirmed next step, close with a structured card:
-     proceed with defaults, OR ask me about the defaults in Q&A (re-entering step 2 for each remaining choice)
+     proceed with working defaults, OR inspect working defaults (multi-select picker when >2; accepting a default keeps it in Working defaults rather than promoting it to Decisions)
 ```
 
 ## Ground and surface what is at stake
@@ -143,9 +144,10 @@ contradiction in the rest of the plan.
 
 ## Match the medium to the moment
 
-Stage the concrete collision briefly in prose first so the user sees what is at
-stake before looking at choices. Then match the interaction medium to how sharp
-the fork actually is:
+Always stage the concrete collision in visible prose before presenting a
+structured card so the user sees what is at stake before looking at choices;
+never fire a bare question card without context. Then match the interaction
+medium to how sharp the fork actually is:
 
 - **Structured question cards for sharp forks.** Frame each option as a
   competing user experience or concrete outcome so the user can judge directly
@@ -174,33 +176,66 @@ the fork actually is:
 Calibrate depth to what the current work commits to. An RFC, public API, or
 cross-repo contract earns tighter scrutiny on surface-leaking seams; a local
 spike, prototype, or exploratory pass only needs the core bet and guardrails
-settled. Stop grilling once the high-leverage choices and real tensions are
-resolved; leaf decisions belong in visible defaults rather than extra turns.
+settled. Stop grilling once the load-bearing choices and real tensions are
+resolved — not simply because several questions have passed or you already have
+a plausible guess.
 
-Close with a concise, two-part summary:
+**What earns a place in working defaults.** A choice belongs in defaults only
+when you have grounded it against the codebase and ecosystem *and* verified
+that it stays local and cheap to reverse (such as internal mechanics, local
+formatting, or already-agreed deferrals). Choices that lock in permanent public
+surfaces (identifiers, CLIs, navigation, wire formats), preserve legacy shims
+or architectural debt, or pick an unverified toolchain or idiom belong inside
+the grill. If you have not checked whether a candidate default is actually
+sound, verify it before proposing it so the closing list never becomes an
+ungrounded reflex dump.
 
-1. **Settled decisions:** each load-bearing choice paired with the tension or
-   reasoning that shaped it, so [the reasoning stays attached](../../stances/relational-continuity/SKILL.md "composition:reference")
+Close with a concise summary that preserves epistemic weight across the whole
+grill — not only the un-grilled tail — so later turns, plans, RFCs, and
+sessions can distinguish *"the user wanted X"* from *"the user let X stand as a
+working starting point"*:
+
+1. **Decisions:** load-bearing commitments the user actively authored or chose,
+   each paired with the tension or reasoning that shaped it so
+   [the reasoning stays attached](../../stances/relational-continuity/SKILL.md "composition:reference")
    to whatever revision, plan, RFC, or implementation follows.
-2. **Remaining defaults (framed as tradeoffs):** keep choices with real,
-   non-obvious tradeoffs inside the grill rather than smuggling them into a
-   closing list, and leave trivial mechanical details out. For the few
-   genuinely lower-leverage defaults still worth surfacing, write each as a
-   crisp one-line tradeoff (`doing X rather than Y`) so the user never has to
-   reverse-engineer what alternative was set aside.
+2. **Working defaults:** choices held lightly — including un-grilled defaults
+   at close, mid-grill answers the user explicitly held provisional (*"fine for
+   now, let's watch for friction"*, *"keep this slightly open until we see it
+   in action"*), and defaults the user later okays as reasonable starting
+   points. Leave trivial mechanical details out. For each working default worth
+   surfacing, keep it legible at a glance: state the default, the assumption or
+   tradeoff it rests on, and how easy it is to revisit (or what signal should
+   reopen it), rather than packing parenthetical implementation mechanics into
+   a dense one-liner.
 
 When pausing before file edits, implementation, or an unconfirmed next step,
-close with a structured question card rather than asking the user to audit a
-block of bullets in freeform prose. Offer **Proceed with these defaults**
+close with a structured question card rather than asking the user to audit
+bullets in freeform prose. Offer **Proceed with these working defaults**
 (naming the concrete next step — revise the draft, write the plan or RFC,
-implement, or leave the artifact alone) alongside **Ask me about the defaults**
-(and, if one default clearly stands out, an option to grill just that item).
-If the user chooses **Ask me about the defaults**, step straight back into the
-same one-at-a-time, tradeoff-framed Q&A for each remaining choice before
-proceeding. Where the user already asked for a non-destructive artifact — such
-as drafting a plan in plan mode — carry the settled decisions and defaults
-straight into it, keeping each default stated as a crisp tradeoff for easy
-revision.
+implement, or leave the artifact alone) alongside **Inspect working defaults**
+(and, if one default clearly stands out, an option to inspect just that item).
+
+When the user chooses to inspect defaults:
+
+- **Let them choose what to inspect when there are more than two.** Open with a
+  multi-select picker listing the working defaults so the user can examine the
+  one or two that look questionable without marching sequentially through items
+  that are already fine. When only one or two defaults exist, step straight
+  into them.
+- **Keep the response weight honest.** Ground the inspected item before framing
+  the card, and keep card labels focused on the concrete choice (such as
+  `Keep X as working default (Recommended)` vs. `Change to Y`). If the user
+  accepts a default as a reasonable starting point, keep it under **Working
+  defaults** (now better understood) rather than silently promoting it to
+  **Decisions**. Promote an inspected default to **Decisions** only when the
+  user redirects it, stakes an explicit conviction on it, or asks to lock it
+  in.
+
+Where the user already asked for a non-destructive artifact — such as drafting
+a plan in plan mode — carry both **Decisions** and **Working defaults**
+straight into it with their distinction intact so every working bet remains
+easy to revise.
 
 When the grill reveals that the real activity is something else, route cleanly:
 use [triage-loose-ends](../triage-loose-ends/SKILL.md "composition:reference")
@@ -217,9 +252,11 @@ without coupling its judgment to any single host UI:
 - **Structured question tools:** When a fork is sharp, use the host's native
   structured question tool when available (such as `ask_question`,
   `request_user_input`, or `AskUserQuestion`), falling back to numbered prose
-  choices where no structured tool exists. Leave structured cards aside
-  whenever a turn needs an open prose reaction or an explanation of stakes
-  after pushback.
+  choices where no structured tool exists. Emit the brief staging prose in the
+  same turn before the card (or carry the compact stakes in the question text
+  when a host suppresses surrounding prose) so the user is never handed
+  unexplained options. Leave structured cards aside whenever a turn needs an
+  open prose reaction or an explanation of stakes after pushback.
 - **Host built-in interview commands and modes:** Some hosts ship a generic
   interview prompt (such as Antigravity's `/grill-me`) that asks the agent to
   walk every branch of a design tree with structured multiple-choice
