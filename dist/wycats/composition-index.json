@@ -1026,7 +1026,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 231,
+      "canonicalLine": 235,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/triage-loose-ends/SKILL.md",
@@ -1036,7 +1036,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 233,
+      "canonicalLine": 237,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/vision-steering/SKILL.md",
@@ -1046,7 +1046,7 @@
     {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
-      "canonicalLine": 234,
+      "canonicalLine": 238,
       "generatedSource": "./skills/grill/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/steer-by-vision/SKILL.md",

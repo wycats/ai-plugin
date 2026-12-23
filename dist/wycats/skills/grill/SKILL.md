@@ -41,9 +41,9 @@ before locking them into choices.
      re-rank, collapse, or drop remaining questions based on what the answer changed
 3. Close at the load-bearing boundary
    Ground each working default and confirm it stays local and cheap to revisit (surface-leaking or hard-to-reverse choices belong in step 2)
-   Separate Decisions (active commitments with reasoning) from Working defaults (lightly held bets — including provisional mid-grill accepts — with their assumption and revisit signal)
+   Separate Decisions (active commitments with reasoning) from Working defaults (lightly held bets — including provisional mid-grill accepts — kept to one scannable line each)
    When confirming before edits or an unconfirmed next step, close with a structured card:
-     proceed with working defaults, OR inspect working defaults (multi-select picker when >2; okayed defaults stay Working defaults)
+     proceed with working defaults, OR walk through the un-grilled defaults one at a time (highest uncertainty first, with a "Keep this and proceed with the rest" off-ramp; okayed defaults stay Working defaults)
 ```
 
 ## Ground and surface what is at stake
@@ -193,31 +193,35 @@ committed to alongside what remains open to revision:
    to whatever revision, plan, RFC, or implementation follows.
 2. **Working defaults:** bets held lightly — un-grilled defaults at close,
    mid-grill choices the user held provisional (*"fine for now, let's watch for
-   friction"*), and defaults accepted as reasonable starting points during
-   inspection. Leave trivial mechanical details out. For each working default
-   worth surfacing, state the bet, the assumption or tradeoff it rests on, and
-   how easy it is to revisit (or what signal should reopen it) so the user can
-   judge at a glance whether skipping it is safe.
+   friction"*), and defaults accepted as reasonable starting points during a
+   walkthrough. Leave trivial mechanical details out, and keep each entry in
+   the closing summary to a single crisp line naming the bet (and noting when
+   it was already held provisional mid-grill) so the close stays easy to scan.
+   Save the deeper unpacking for the walkthrough if the user wants it.
 
 When pausing before file edits, implementation, or an unconfirmed next step,
 close with a structured question card rather than asking the user to audit
 bullets in freeform prose. Offer **Proceed with these working defaults**
 (naming the concrete next step — revise the draft, write the plan or RFC,
-implement, or leave the artifact alone) alongside **Inspect working defaults**
-(and, if one default clearly stands out, an option to inspect just that item).
+implement, or leave the artifact alone) alongside **Walk through the un-grilled
+defaults** (and, if one default clearly stands out, an option to walk through
+just that item).
 
-When the user chooses to inspect defaults, let them target their attention and
-preserve the weight of their response:
+When the user chooses to walk through working defaults, step straight into
+**Default 1 of N** for the un-grilled items (leaving already-discussed
+provisional mid-grill accepts recorded in **Working defaults** without
+re-asking them):
 
-- **Multi-select first when more than two defaults exist.** Open with a
-  multi-select picker listing the working defaults so the user can focus on the
-  one or two that feel unclear or consequential. When only one or two defaults
-  exist, step straight into them.
-- **Keep accepted defaults provisional.** Ground the inspected item before
-  framing the card, and keep options concrete (`Keep X as working default
-  (Recommended)` vs. `Change to Y`). An okayed default remains under **Working
-  defaults** (now better understood); it graduates to **Decisions** when the
-  user redirects it, stakes a conviction on it, or asks to lock it in.
+- **Order by uncertainty and unpack one item per turn.** Start with the working
+  default carrying the most uncertainty or subtlety, and bring your grounded
+  reasoning here — the bet, the assumption or tradeoff it rests on, and what
+  would prompt revisiting it — so the user can think about one choice at a time.
+- **Keep accepted defaults provisional and offer an early exit.** Keep options
+  concrete (`Keep as working default (Recommended)`, concrete alternatives, and
+  `Keep this and proceed with the rest` once more items remain). An okayed
+  default remains under **Working defaults** (now better understood); it
+  graduates to **Decisions** when the user redirects it, stakes a conviction on
+  it, or asks to lock it in.
 
 Where the user already asked for a non-destructive artifact — such as drafting
 a plan in plan mode — carry both **Decisions** and **Working defaults**
