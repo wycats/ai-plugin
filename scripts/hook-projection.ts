@@ -27,7 +27,7 @@ export interface ProjectedHooks {
   document: Record<string, unknown>;
 }
 
-/** The Local host expands and shell-quotes PLUGIN_ROOT, including spaces. */
+/** Quote ${PLUGIN_ROOT}: Local strips redundant quotes before shell-quoting, while Agent Host expands it literally. */
 export function projectVSCodeHooks(
   manifests: readonly HookManifest[],
   includeContext = false,
@@ -51,7 +51,7 @@ export function projectVSCodeHooks(
   if (includeContext) {
     (hooks.SessionStart ??= []).push({
       type: "command",
-      command: "wycats-plugin session-start --plugin-root ${PLUGIN_ROOT}",
+      command: 'wycats-plugin session-start --plugin-root "${PLUGIN_ROOT}"',
       timeout: 10,
     });
   }

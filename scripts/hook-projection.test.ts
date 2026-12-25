@@ -93,7 +93,7 @@ void test("one target manifest combines authored hooks with independent persiste
   assert.deepEqual(vscodeHooks.PreToolUse, projectVSCodeHooks(authored).PreToolUse);
   assert.deepEqual(vscodeHooks.SessionStart, [
     { type: "command", command: "wycats-plugin hook start" },
-    { type: "command", command: "wycats-plugin session-start --plugin-root ${PLUGIN_ROOT}", timeout: 10 },
+    { type: "command", command: 'wycats-plugin session-start --plugin-root "${PLUGIN_ROOT}"', timeout: 10 },
   ]);
   const claude = projectPluginHooks("claude-code", authored, "claude-project-import", { terminal: "Bash" });
   assert.deepEqual(claude?.document, { hooks: projectClaudeCodeHooks(authored, { terminal: "Bash" }) });
