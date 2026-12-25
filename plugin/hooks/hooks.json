@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Load Building together guidance",
+            "command": "wycats-plugin session-start",
+            "timeout": 10,
+            "additionalContextLimit": 24000
+          }
+        ]
+      }
+    ]
+  }
+}

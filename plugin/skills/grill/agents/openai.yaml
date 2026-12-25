@@ -1,0 +1,11 @@
+interface:
+  display_name: grill
+  short_description: Use when pressure-testing, interviewing through, or grilling
+    an idea, plan, RFC, draft, PR, or existing design, or untangling an active
+    decision on the table into meaningful questions (including when routed from
+    a host interview command such as /grill-me or plan-mode questioning).
+    Grounds in observable state first, surfaces load-bearing tensions with
+    adaptive posture, asks high-leverage questions one at a time, and stops at
+    the load-bearing boundary with grounded working defaults.
+policy:
+  allow_implicit_invocation: true
