@@ -10,7 +10,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "wycats-plugin session-start --plugin-root ${PLUGIN_ROOT}",
+        "command": "wycats-plugin session-start --plugin-root \"${PLUGIN_ROOT}\"",
         "timeout": 10
       }
     ]
