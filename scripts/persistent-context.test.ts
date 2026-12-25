@@ -102,7 +102,9 @@ for (const target of ["codex", "claude-code", "vscode"]) {
         assert.equal(output.hookSpecificOutput.hookEventName, "SessionStart");
         context = output.hookSpecificOutput.additionalContext;
       } else if (target === "vscode") {
-        const { stdout } = await exec(bin, ["session-start", "--plugin-root", installed], { cwd: tmpdir() });
+        assert.ok(entry?.command);
+        const expanded = entry.command.replaceAll("${PLUGIN_ROOT}", installed);
+        const { stdout } = await shell(expanded, { cwd: tmpdir(), env: envWithBinary() });
         const output = JSON.parse(stdout) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
         assert.equal(output.hookSpecificOutput.hookEventName, "SessionStart");
         context = output.hookSpecificOutput.additionalContext;
