@@ -94,6 +94,15 @@ Verify the installed dependency's guarantees and the integration's obligations
 before relying on it. Eliminating duplicated ownership removes work that merely
 organizing the table would retain.
 
+Watch for duplicated derivation across human and agent surfaces as well. When a
+UI and a CLI or tool surface independently compute the same product state from
+raw sources, the missing abstraction is often a shared read model. Rather than
+patching one view to match the other,
+[keep both surfaces projecting one canonical model](../../stances/shared-perception/SKILL.md "composition:reference"):
+give the derivation one owner, keep each projection thin, and trace at least
+one real state through both surfaces to confirm that identity, vocabulary,
+evidence, and salience agree.
+
 ### Put the explanation where it becomes useful
 
 Names, file organization, and documentation orient the reader before they inspect

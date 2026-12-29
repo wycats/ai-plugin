@@ -42,7 +42,7 @@ test.describe('without JavaScript', () => {
       }
       const index = page.locator('noscript .plain-index');
       await expect(index).toBeVisible();
-      await expect(index.locator('.index-entry > a')).toHaveCount(21);
+      await expect(index.locator('.index-entry > a')).toHaveCount(22);
       await index.getByRole('link', { name: 'Recon', exact: true }).first().click();
       await expect(page).toHaveURL('/readings/recon');
       await expect(page.locator('article h1')).toHaveText('Recon');

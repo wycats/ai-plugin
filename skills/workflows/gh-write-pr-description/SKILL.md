@@ -169,3 +169,23 @@ the draft, its audience, and the underlying work. Let its reading develop before
 explaining your editorial choices. Discuss consequential differences and return
 to the revised description to see what it now communicates. Bring resulting
 revisions back through the author before publication.
+
+### Re-read before merging
+
+Review commits routinely shift scope, fix edge cases, or invalidate earlier
+screenshots. Before requesting or performing a merge, reread the current title,
+body, visual evidence, and final diff together as one artifact rather than
+assuming the opening description still accounts for the final head.
+
+Check specifically for drift introduced since the description was last updated:
+stale screenshots, videos, or preview links; claims or evidence tied to an
+earlier commit; names or examples that no longer match the final code; and
+risks or deferred choices that changed during review. When the change affects
+sibling repositories sharing a contract or vision,
+[keep sibling dispositions explicit](../thread-coordinator/SKILL.md "composition:reference")—linking
+each affected sibling as **synced / landed**, **in progress / in review** (with
+any merge-order or release prerequisite noted), **deferred with owner and
+trigger**, **unaffected for a stated reason**, or **unknown** (kept visible as
+an open risk rather than omitted). If the re-read uncovers a substantive shift
+in framing or behavior, bring the revised description back through the author
+before publishing it.

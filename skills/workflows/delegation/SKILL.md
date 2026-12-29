@@ -48,6 +48,14 @@ total effort, including briefing, supervision, revisions, and acceptance; a
 lower price per request alone does not establish a cheaper accepted result.
 Personal model preferences and spending targets come from local configuration.
 
+Treat recorded strengths or best-fit notes for a collaborator target as dated
+observations rather than permanent model rankings. Verify that the observation
+still matches the target's configured model, reasoning setting, task shape, and
+tool access, inspect supporting verdicts when a choice is consequential, and
+prefer repeated results over a single impressive run. When a target's model,
+reasoning, or harness has changed since the observation, treat it as unverified
+under the new configuration rather than relying on stale notes.
+
 Match the next round to a specific uncertainty. A broad investigation can grow
 expensive as the colleague repeatedly carries an expanding context, even when
 the chosen model is economical. Give the relevant starting evidence, the
@@ -62,7 +70,13 @@ Give the intended outcome, concrete examples, relevant source, and the reasons
 behind constraints. Distinguish decisions the colleague can rely on from
 assumptions their inquiry should examine. Name the artifact or behavior that
 will let the owner assess the contribution, what they may change, and what
-existing work must be preserved.
+existing work must be preserved. When a contribution belongs to a shared vision
+or contract spanning multiple repositories, carry the sibling context, current
+canonical vocabulary, and propagation obligations in the brief—supplying
+relevant excerpts, contracts, or durable links when the colleague cannot read
+the sibling checkout directly—and ask them to report effects on the shared
+initiative rather than assuming the local repository boundary is the
+contribution boundary.
 
 When delegating across machines or shared repositories, keep workspace and
 project state clean:
