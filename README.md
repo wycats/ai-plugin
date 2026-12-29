@@ -136,6 +136,12 @@ what both see in a particular passage or code path. Walkthrough gives that
 reading a rhythm; Colleague Review uses it to develop an artifact through
 another participant's encounter.
 
+**Shared perception** keeps human interfaces and agent tool surfaces projecting
+from one shared semantic model rather than reconstructing parallel pictures
+from raw sources. Each projection adapts to its medium and authority while
+preserving the same identity, state vocabulary, and explicit uncertainty so
+participants can point to the same artifact together.
+
 **Diagnostic questioning** lets each answer revise the questioner's
 understanding and guide what becomes worth asking next. A concrete question
 about the user's intent or experience can change the larger question the agent
