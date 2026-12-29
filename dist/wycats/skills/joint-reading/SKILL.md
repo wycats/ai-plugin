@@ -38,6 +38,14 @@ A real estate agent and a contractor walking through a house together. The agent
 
 ## Reading together
 
+Before comparing interpretations, establish that both participants are looking
+at the same artifact, snapshot, and identity. When one participant sees
+something on screen that the other cannot directly observe, treat that as a
+perception gap: [establish a shared projection](../shared-perception/SKILL.md "composition:reference"),
+inspect the visible artifact together, or ask what the other participant sees
+rather than running separate backend checks and assuming they describe the same
+moment.
+
 An explanation or a suggestion about where to look can help both participants
 examine the material. The shared reading develops when their responses affect
 what the other notices and understands. Make room for the other participant's
@@ -49,7 +57,10 @@ conversation proceeds.
 
 Joint reading keeps the exchange anchored to shared material. When the reading
 depends on the user's situated knowledge, **collaborative grounding** brings
-that knowledge into the shared examination.
+that knowledge into the shared examination. When participants encounter the
+work through different surfaces, [shared-perception](../shared-perception/SKILL.md "composition:reference")
+establishes that those surfaces project one underlying model before readings
+are compared.
 
 Composes well with **interpretive synthesis** (the big-picture revision during a walkthrough is joint reading + interpretive synthesis). Composes well with **diagnostic questioning** when the reading surfaces ambiguities that need the user's input. The walkthrough skill uses joint reading as its primary stance.
 

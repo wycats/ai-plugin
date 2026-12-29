@@ -303,7 +303,27 @@
     {
       "canonicalSource": "./skills/stances/joint-reading/SKILL.md",
       "canonicalSourceIdentity": "skill:joint-reading",
-      "canonicalLine": 58,
+      "canonicalLine": 46,
+      "generatedSource": "./skills/joint-reading/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/shared-perception/SKILL.md",
+      "canonicalTarget": "./skills/stances/shared-perception/SKILL.md",
+      "canonicalTargetIdentity": "skill:shared-perception"
+    },
+    {
+      "canonicalSource": "./skills/stances/joint-reading/SKILL.md",
+      "canonicalSourceIdentity": "skill:joint-reading",
+      "canonicalLine": 63,
+      "generatedSource": "./skills/joint-reading/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/shared-perception/SKILL.md",
+      "canonicalTarget": "./skills/stances/shared-perception/SKILL.md",
+      "canonicalTargetIdentity": "skill:shared-perception"
+    },
+    {
+      "canonicalSource": "./skills/stances/joint-reading/SKILL.md",
+      "canonicalSourceIdentity": "skill:joint-reading",
+      "canonicalLine": 69,
       "generatedSource": "./skills/joint-reading/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/reader-orientation/SKILL.md",
@@ -435,6 +455,46 @@
       "canonicalSourceIdentity": "skill:relational-continuity",
       "canonicalLine": 58,
       "generatedSource": "./skills/relational-continuity/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/interpretive-synthesis/SKILL.md",
+      "canonicalTarget": "./skills/stances/interpretive-synthesis/SKILL.md",
+      "canonicalTargetIdentity": "skill:interpretive-synthesis"
+    },
+    {
+      "canonicalSource": "./skills/stances/shared-perception/SKILL.md",
+      "canonicalSourceIdentity": "skill:shared-perception",
+      "canonicalLine": 107,
+      "generatedSource": "./skills/shared-perception/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/joint-reading/SKILL.md",
+      "canonicalTarget": "./skills/stances/joint-reading/SKILL.md",
+      "canonicalTargetIdentity": "skill:joint-reading"
+    },
+    {
+      "canonicalSource": "./skills/stances/shared-perception/SKILL.md",
+      "canonicalSourceIdentity": "skill:shared-perception",
+      "canonicalLine": 112,
+      "generatedSource": "./skills/shared-perception/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/reader-orientation/SKILL.md",
+      "canonicalTarget": "./skills/stances/reader-orientation/SKILL.md",
+      "canonicalTargetIdentity": "skill:reader-orientation"
+    },
+    {
+      "canonicalSource": "./skills/stances/shared-perception/SKILL.md",
+      "canonicalSourceIdentity": "skill:shared-perception",
+      "canonicalLine": 117,
+      "generatedSource": "./skills/shared-perception/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/observational-grounding/SKILL.md",
+      "canonicalTarget": "./skills/stances/observational-grounding/SKILL.md",
+      "canonicalTargetIdentity": "skill:observational-grounding"
+    },
+    {
+      "canonicalSource": "./skills/stances/shared-perception/SKILL.md",
+      "canonicalSourceIdentity": "skill:shared-perception",
+      "canonicalLine": 121,
+      "generatedSource": "./skills/shared-perception/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/interpretive-synthesis/SKILL.md",
       "canonicalTarget": "./skills/stances/interpretive-synthesis/SKILL.md",
@@ -746,7 +806,7 @@
     {
       "canonicalSource": "./skills/workflows/delegation/SKILL.md",
       "canonicalSourceIdentity": "skill:delegation",
-      "canonicalLine": 83,
+      "canonicalLine": 97,
       "generatedSource": "./skills/delegation/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -757,7 +817,7 @@
     {
       "canonicalSource": "./skills/workflows/delegation/SKILL.md",
       "canonicalSourceIdentity": "skill:delegation",
-      "canonicalLine": 90,
+      "canonicalLine": 104,
       "generatedSource": "./skills/delegation/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -768,7 +828,7 @@
     {
       "canonicalSource": "./skills/workflows/delegation/SKILL.md",
       "canonicalSourceIdentity": "skill:delegation",
-      "canonicalLine": 134,
+      "canonicalLine": 148,
       "generatedSource": "./skills/delegation/SKILL.md",
       "relation": "load",
       "context": "passage",
@@ -950,6 +1010,16 @@
       "canonicalTargetIdentity": "agent:editorial-reader"
     },
     {
+      "canonicalSource": "./skills/workflows/gh-write-pr-description/SKILL.md",
+      "canonicalSourceIdentity": "skill:gh-write-pr-description",
+      "canonicalLine": 185,
+      "generatedSource": "./skills/gh-write-pr-description/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/thread-coordinator/SKILL.md",
+      "canonicalTarget": "./skills/workflows/thread-coordinator/SKILL.md",
+      "canonicalTargetIdentity": "skill:thread-coordinator"
+    },
+    {
       "canonicalSource": "./skills/workflows/grill/SKILL.md",
       "canonicalSourceIdentity": "skill:grill",
       "canonicalLine": 28,
@@ -1107,7 +1177,17 @@
     {
       "canonicalSource": "./skills/workflows/implementation-quality/SKILL.md",
       "canonicalSourceIdentity": "skill:implementation-quality",
-      "canonicalLine": 116,
+      "canonicalLine": 101,
+      "generatedSource": "./skills/implementation-quality/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/shared-perception/SKILL.md",
+      "canonicalTarget": "./skills/stances/shared-perception/SKILL.md",
+      "canonicalTargetIdentity": "skill:shared-perception"
+    },
+    {
+      "canonicalSource": "./skills/workflows/implementation-quality/SKILL.md",
+      "canonicalSourceIdentity": "skill:implementation-quality",
+      "canonicalLine": 125,
       "generatedSource": "./skills/implementation-quality/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/public-design-reasoning/SKILL.md",
@@ -1117,7 +1197,7 @@
     {
       "canonicalSource": "./skills/workflows/implementation-quality/SKILL.md",
       "canonicalSourceIdentity": "skill:implementation-quality",
-      "canonicalLine": 118,
+      "canonicalLine": 127,
       "generatedSource": "./skills/implementation-quality/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/authorial-continuity/SKILL.md",
@@ -1127,7 +1207,7 @@
     {
       "canonicalSource": "./skills/workflows/implementation-quality/SKILL.md",
       "canonicalSourceIdentity": "skill:implementation-quality",
-      "canonicalLine": 130,
+      "canonicalLine": 139,
       "generatedSource": "./skills/implementation-quality/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/architectural-distillation/SKILL.md",
@@ -1137,7 +1217,7 @@
     {
       "canonicalSource": "./skills/workflows/implementation-quality/SKILL.md",
       "canonicalSourceIdentity": "skill:implementation-quality",
-      "canonicalLine": 153,
+      "canonicalLine": 162,
       "generatedSource": "./skills/implementation-quality/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/hypothesis-evaluating/SKILL.md",
@@ -1612,7 +1692,7 @@
     {
       "canonicalSource": "./skills/workflows/thread-coordinator/SKILL.md",
       "canonicalSourceIdentity": "skill:thread-coordinator",
-      "canonicalLine": 126,
+      "canonicalLine": 146,
       "generatedSource": "./skills/thread-coordinator/SKILL.md",
       "relation": "reference",
       "generatedTarget": "./skills/collaborative-grounding/SKILL.md",

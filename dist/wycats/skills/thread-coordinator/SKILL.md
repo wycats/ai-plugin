@@ -97,6 +97,26 @@ the assignment. If progress stalls, inspect what is missing before
 repeating the request. A reply may be waiting elsewhere, the recipient may
 lack a necessary source, or the proposed assignment may need revision.
 
+### Keep sibling projects on the same vision
+
+Treat separate repositories as one coordinated initiative whenever they share a
+promised experience, wire contract, or semantic model. Identify the
+authoritative design account on each side and carry consequential discoveries
+in both directions; what a sibling implementation reveals can revise the
+originating vision just as readily as a vision change reshapes downstream code.
+
+For each affected sibling repository, keep its disposition explicit: **synced /
+landed**, **in progress / in review** (noting any merge-order or release
+prerequisite), **deferred with owner and trigger**, **unaffected for a stated
+reason**, or **unknown**. A link between pull requests is not evidence of
+synchronization; inspect the resulting artifact to confirm uptake. Propagating
+changes into a sibling repository remains bounded by the user's agreed
+authorization scope—when an affected sibling sits outside that scope, surface
+its disposition to the user rather than acting across boundaries silently.
+Independent work may continue while sibling changes are in flight, but do not
+treat the shared initiative as complete while required sibling effects remain
+unknown.
+
 ## Make user involvement actionable
 
 When progress depends on the user, explain what they need to decide or do, why

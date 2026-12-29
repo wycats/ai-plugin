@@ -99,6 +99,12 @@
       "exposure": "private"
     },
     {
+      "canonicalSource": "./skills/stances/shared-perception/SKILL.md",
+      "generatedSource": "./skills/shared-perception/SKILL.md",
+      "identity": "skill:shared-perception",
+      "exposure": "private"
+    },
+    {
       "canonicalSource": "./skills/stances/socratic-elicitation/SKILL.md",
       "generatedSource": "./skills/socratic-elicitation/SKILL.md",
       "identity": "skill:socratic-elicitation",

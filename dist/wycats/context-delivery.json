@@ -166,6 +166,12 @@
       "edges": []
     },
     {
+      "source": "skill:shared-perception",
+      "generatedSource": "./skills/shared-perception/SKILL.md",
+      "activity": [],
+      "edges": []
+    },
+    {
       "source": "skill:socratic-elicitation",
       "generatedSource": "./skills/socratic-elicitation/SKILL.md",
       "activity": [],
