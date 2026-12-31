@@ -2175,6 +2175,16 @@
       "generatedTarget": "./skills/release-verification/SKILL.md",
       "canonicalTarget": "./skills/workflows/release-verification/SKILL.md",
       "canonicalTargetIdentity": "skill:release-verification"
+    },
+    {
+      "canonicalSource": "./instructions/operational-guardrails.instructions.md",
+      "canonicalSourceIdentity": "instruction:operational-guardrails",
+      "canonicalLine": 33,
+      "generatedSource": "./instructions/operational-guardrails.instructions.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/gh-branch-protection/SKILL.md",
+      "canonicalTarget": "./skills/workflows/gh-branch-protection/SKILL.md",
+      "canonicalTargetIdentity": "skill:gh-branch-protection"
     }
   ]
 }

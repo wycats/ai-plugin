@@ -254,6 +254,12 @@
       "edges": []
     },
     {
+      "source": "skill:gh-branch-protection",
+      "generatedSource": "./skills/gh-branch-protection/SKILL.md",
+      "activity": [],
+      "edges": []
+    },
+    {
       "source": "skill:gh-resolve-review-threads",
       "generatedSource": "./skills/gh-resolve-review-threads/SKILL.md",
       "activity": [

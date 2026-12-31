@@ -153,6 +153,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./skills/workflows/gh-branch-protection/SKILL.md",
+      "generatedSource": "./skills/gh-branch-protection/SKILL.md",
+      "identity": "skill:gh-branch-protection",
+      "exposure": "public"
+    },
+    {
       "canonicalSource": "./skills/workflows/gh-resolve-review-threads/SKILL.md",
       "generatedSource": "./skills/gh-resolve-review-threads/SKILL.md",
       "identity": "skill:gh-resolve-review-threads",
