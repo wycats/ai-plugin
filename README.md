@@ -215,6 +215,9 @@ change what they thought they wanted to say.
   the distributed artifact across supported platforms and upgrade paths, and
   poll the install source until the published version is reachable before
   sharing install commands.
+- **`/gh-branch-protection`**: apply and audit the canonical GitHub
+  default-branch repository ruleset (signed commits, PRs, resolved review
+  threads, code quality, Copilot code review, and public-readiness checks).
 
 ### Design and proposal writing
 
