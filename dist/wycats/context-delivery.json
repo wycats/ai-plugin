@@ -296,6 +296,12 @@
       "edges": []
     },
     {
+      "source": "skill:npm-oidc-bootstrap",
+      "generatedSource": "./skills/npm-oidc-bootstrap/SKILL.md",
+      "activity": [],
+      "edges": []
+    },
+    {
       "source": "skill:pause-and-ground",
       "generatedSource": "./skills/pause-and-ground/SKILL.md",
       "activity": [],

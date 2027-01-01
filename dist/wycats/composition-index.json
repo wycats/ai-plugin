@@ -1225,6 +1225,16 @@
       "canonicalTargetIdentity": "skill:hypothesis-evaluating"
     },
     {
+      "canonicalSource": "./skills/workflows/npm-oidc-bootstrap/SKILL.md",
+      "canonicalSourceIdentity": "skill:npm-oidc-bootstrap",
+      "canonicalLine": 24,
+      "generatedSource": "./skills/npm-oidc-bootstrap/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/release-verification/SKILL.md",
+      "canonicalTarget": "./skills/workflows/release-verification/SKILL.md",
+      "canonicalTargetIdentity": "skill:release-verification"
+    },
+    {
       "canonicalSource": "./skills/workflows/pause-and-ground/SKILL.md",
       "canonicalSourceIdentity": "skill:pause-and-ground",
       "canonicalLine": 15,

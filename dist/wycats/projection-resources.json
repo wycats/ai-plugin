@@ -183,6 +183,12 @@
       "exposure": "public"
     },
     {
+      "canonicalSource": "./skills/workflows/npm-oidc-bootstrap/SKILL.md",
+      "generatedSource": "./skills/npm-oidc-bootstrap/SKILL.md",
+      "identity": "skill:npm-oidc-bootstrap",
+      "exposure": "public"
+    },
+    {
       "canonicalSource": "./skills/workflows/pause-and-ground/SKILL.md",
       "generatedSource": "./skills/pause-and-ground/SKILL.md",
       "identity": "skill:pause-and-ground",
