@@ -48,7 +48,8 @@ Options:
   --license <spdx>           Placeholder package license (default: Apache-2.0)
   --bootstrap-version <ver>  Placeholder version (default: 0.0.0-bootstrap)
   --bootstrap-tag <tag>      Placeholder dist-tag (default: bootstrap)
-  --ensure-labels            Ensure release-plan labels (breaking, ignore) exist on GitHub
+  --ensure-labels            Ensure all 6 release-plan labels (breaking, enhancement, bug,
+                             documentation, internal, ignore) exist on GitHub
   --verify <version>         Skip bootstrap; wait for <package-name>@<version> tarball HTTP 200
                              and verify OIDC provenance attestations on registry.npmjs.org
   --dry-run                  Simulate publish and trust registration without writing to npm
@@ -123,7 +124,16 @@ printf 'registry=%s\n' "${REGISTRY}" > "${tmp_npmrc}"
 chmod 600 "${tmp_npmrc}"
 
 export npm_config_userconfig="${tmp_npmrc}"
+export npm_config_globalconfig="/dev/null"
 export npm_config_registry="${REGISTRY}"
+
+pin_package_scope() {
+  local pkg="$1"
+  if [[ "${pkg}" == @*/* ]]; then
+    local scope="${pkg%%/*}"
+    printf '%s:registry=%s\n' "${scope}" "${REGISTRY}" >> "${tmp_npmrc}"
+  fi
+}
 
 logged_in=0
 cleanup() {
@@ -141,27 +151,71 @@ if [[ -n "${VERIFY_VERSION}" ]]; then
     exit 2
   fi
   PKG_NAME="${POSITIONAL[0]}"
-  require_cmd curl
+  pin_package_scope "${PKG_NAME}"
 
   echo "==> Waiting for ${PKG_NAME}@${VERIFY_VERSION} on ${REGISTRY}..."
-  tarball=""
-  for attempt in $(seq 1 40); do
-    tarball="$(cd "${tmp_dir}" && pnpm view "${PKG_NAME}@${VERIFY_VERSION}" dist.tarball 2>/dev/null || true)"
-    if [[ -n "${tarball}" ]] && curl -fsI -H 'Cache-Control: no-cache' "${tarball}" >/dev/null 2>&1; then
-      echo "    Tarball live (HTTP 200) on attempt ${attempt}: ${tarball}"
-      break
-    fi
-    tarball=""
-    echo "    Waiting for npm registry/CDN propagation (attempt ${attempt}/40)..."
-    sleep 15
-  done
+  node --input-type=module - "${PKG_NAME}" "${VERIFY_VERSION}" "${REGISTRY}" <<'EOF'
+const [pkgName, expectedVersion, registry] = process.argv.slice(2);
+const base = registry.replace(/\/+$/, "");
+const encodedPkg = pkgName.replace("/", "%2f");
+const metaUrl = `${base}/${encodedPkg}/${encodeURIComponent(expectedVersion)}`;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  if [[ -z "${tarball}" ]]; then
-    echo "ERROR: Timed out waiting for ${PKG_NAME}@${VERIFY_VERSION} tarball to return HTTP 200." >&2
-    exit 1
-  fi
+let liveMeta = null;
+for (let attempt = 1; attempt <= 40; attempt++) {
+  const res = await fetch(metaUrl, { headers: { "Cache-Control": "no-cache" } });
+  if (res.ok) {
+    const meta = await res.json();
+    const tarball = meta?.dist?.tarball;
+    if (meta?.version === expectedVersion && typeof tarball === "string" && tarball.length > 0) {
+      const head = await fetch(tarball, {
+        method: "HEAD",
+        headers: { "Cache-Control": "no-cache" },
+      });
+      if (head.ok) {
+        console.log(`    Tarball live (HTTP ${head.status}) on attempt ${attempt}: ${tarball}`);
+        liveMeta = meta;
+        break;
+      }
+    }
+  }
+  console.log(`    Waiting for npm registry/CDN propagation (attempt ${attempt}/40)...`);
+  await sleep(15_000);
+}
 
-  echo "==> Package metadata & provenance:"
+if (!liveMeta) {
+  console.error(`ERROR: Timed out waiting for ${pkgName}@${expectedVersion} tarball to return HTTP 200.`);
+  process.exit(1);
+}
+
+const attestations = liveMeta.dist?.attestations;
+const predicateType = attestations?.provenance?.predicateType;
+const attestationsUrl = attestations?.url;
+if (predicateType !== "https://slsa.dev/provenance/v1" || typeof attestationsUrl !== "string") {
+  console.error(
+    `ERROR: Missing SLSA v1 provenance attestation for ${pkgName}@${expectedVersion} (got ${JSON.stringify(attestations ?? null)}).`,
+  );
+  process.exit(1);
+}
+
+const attRes = await fetch(attestationsUrl, { headers: { "Cache-Control": "no-cache" } });
+if (!attRes.ok) {
+  console.error(`ERROR: Failed to fetch provenance bundle at ${attestationsUrl} (HTTP ${attRes.status}).`);
+  process.exit(1);
+}
+const attBody = await attRes.json();
+const hasProvenanceBundle =
+  Array.isArray(attBody?.attestations) &&
+  attBody.attestations.some((entry) => entry?.predicateType === "https://slsa.dev/provenance/v1");
+if (!hasProvenanceBundle) {
+  console.error(`ERROR: Attestation endpoint ${attestationsUrl} did not include a SLSA v1 bundle.`);
+  process.exit(1);
+}
+
+console.log(`    SLSA provenance verified: ${predicateType}`);
+console.log(`    Attestations URL:         ${attestationsUrl}`);
+EOF
+  echo "==> Package metadata:"
   (cd "${tmp_dir}" && pnpm view "${PKG_NAME}@${VERIFY_VERSION}" version dist-tags dist.tarball dist.attestations)
   exit 0
 fi
@@ -174,6 +228,7 @@ fi
 
 PKG_NAME="${POSITIONAL[0]}"
 GH_REPO="${POSITIONAL[1]}"
+pin_package_scope "${PKG_NAME}"
 
 if [[ "${GH_REPO}" != */* ]]; then
   echo "ERROR: <owner/repo> must be in 'owner/repo' format (got '${GH_REPO}')." >&2
@@ -207,15 +262,23 @@ echo "==> Registry:  ${REGISTRY} (isolated temp .npmrc; ~/.npmrc untouched)"
 if [[ "${ENSURE_LABELS}" -eq 1 ]]; then
   require_cmd gh
   echo "==> Ensuring release-plan labels on ${GH_REPO}..."
+  label_specs=(
+    "breaking|d73a4a|Breaking change to consider in the release plan"
+    "enhancement|a2eeef|New feature or request"
+    "bug|d73a4a|Something isn't working"
+    "documentation|0075ca|Improvements or additions to documentation"
+    "internal|fef2c0|Internal change not affecting public API"
+    "ignore|c5def5|Exclude from release-plan changelog and version bumps"
+  )
   if [[ "${DRY_RUN}" -eq 1 ]]; then
-    echo "    [dry-run] Would ensure 'breaking' and 'ignore' labels on ${GH_REPO}."
+    echo "    [dry-run] Would ensure labels: breaking, enhancement, bug, documentation, internal, ignore on ${GH_REPO}."
   else
-    gh label create breaking -R "${GH_REPO}" \
-      --description "Breaking change to consider in the release plan" \
-      --color d73a4a --force
-    gh label create ignore -R "${GH_REPO}" \
-      --description "Exclude from release-plan changelog and version bumps" \
-      --color c5def5 --force
+    for spec in "${label_specs[@]}"; do
+      IFS='|' read -r lname lcolor ldesc <<< "${spec}"
+      gh label create "${lname}" -R "${GH_REPO}" \
+        --description "${ldesc}" \
+        --color "${lcolor}" --force
+    done
   fi
 fi
 

@@ -74,7 +74,8 @@ Confirm these invariants in the repository before running any publish command:
   - In `publish.yml`, declare `id-token: write`, `contents: write`, and
     `attestations: write` on both caller and callee. **Omit `registry-url`** on
     `actions/setup-node` (writing a placeholder `_authToken` in `.npmrc` breaks
-    `pnpm publish` OIDC), use Node 24+ (`npm >= 11.5.1`), set
+    `pnpm publish` OIDC), use Node 24+ (CI OIDC publish needs `npm >= 11.5.1`;
+    local `npm trust github` registration needs `npm >= 11.15.0`), set
     `NPM_CONFIG_PROVENANCE: true`, keep `persist-credentials: false`
     (`release-plan` creates tags via `octokit.git.createRef`, never `git push`),
     and serialize with `concurrency: { group: publish, cancel-in-progress: false }`.
