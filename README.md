@@ -215,6 +215,10 @@ change what they thought they wanted to say.
   the distributed artifact across supported platforms and upgrade paths, and
   poll the install source until the published version is reachable before
   sharing install commands.
+- **`/npm-oidc-bootstrap`**: bootstrap a new npm package for GitHub Actions OIDC
+  Trusted Publishing and `release-plan` automation (isolated temp `.npmrc`
+  placeholder publish, `npm trust github --allow-publish`, immediate day-zero
+  OIDC publish, and CDN tarball + SLSA provenance verification).
 - **`/gh-branch-protection`**: apply and audit the canonical GitHub
   default-branch repository ruleset (signed commits, PRs, resolved review
   threads, code quality, Copilot code review, and public-readiness checks).
