@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "target": "antigravity",
+  "persistentGuidance": "native always_on rules",
+  "activation": {
+    "mechanism": "model-directed progressive disclosure",
+    "explicitOnly": "disable-model-invocation",
+    "hiddenSkillVisibility": "disable-slash-command",
+    "automaticLinkedBodyPreloading": false
+  },
+  "agents": "native agents; mainAgent follows canonical user visibility; tools use configured mappings",
+  "hooks": "hooks.json (dispatched via wycats-plugin companion binary)",
+  "mcp": "mcp_config.json (default glade-board server with GLADE_ORIGIN_HOST=antigravity)",
+  "omitted": [
+    "nonpersistent Copilot instructions"
+  ],
+  "defaultToolMapping": {
+    "available": [
+      "file reads and search",
+      "file editing",
+      "shell commands",
+      "delegation",
+      "inter-agent messages"
+    ],
+    "omitted": [
+      "browser",
+      "persistent memory",
+      "Exo",
+      "dedicated testing, tasks, and GitHub tools"
+    ],
+    "note": "Shell commands remain subject to host permissions. Users can extend config.antigravity.example.json mappings for their host."
+  },
+  "qualification": "Package validation and installed discovery do not establish model behavior or linked-body delivery."
+}

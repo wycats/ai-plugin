@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "glade-board": {
+      "command": "glade-board",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "GLADE_ORIGIN_HOST": "antigravity"
+      }
+    }
+  }
+}
