@@ -232,6 +232,11 @@ change what they thought they wanted to say.
 - **`/rfc-writing`**: draft or revise an individual proposal's reasoning and
   commitments as it moves through discussion, implementation, and use, or work
   within an external project's RFC process.
+- **`/technical-diagrams`**: compose, draw, and verify static Warm-Paper SVG
+  figures for RFCs, specs, and design documents (including retiring Mermaid
+  blocks), enforcing self-contained light/dark tokens, plates-vs-prose
+  enclosure discipline, `getBBox()` arrow clearance, and an external-`<img>`
+  browser verification gate.
 
 ### Agents
 
