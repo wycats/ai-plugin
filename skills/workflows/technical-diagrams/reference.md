@@ -378,12 +378,28 @@ if (corners.light && corners.dark && corners.light === corners.dark) {
       if (node.tagName.toLowerCase() !== "path") return [node];
       const parts = (node.getAttribute("d") ?? "").trim().split(/(?=[Mm])/).filter((s) => s.trim());
       if (parts.length <= 1) return [node];
-      return parts.map((d) => {
+      let cur = { x: 0, y: 0 };
+      const out = [];
+      for (const raw of parts) {
+        let d = raw.trim();
+        if (d.startsWith("m")) {
+          const m = /^m[\s,]*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)[\s,]*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)([\s\S]*)$/.exec(d);
+          if (!m) {
+            for (const c of out) c.remove();
+            return [node];
+          }
+          const nx = cur.x + Number(m[1]), ny = cur.y + Number(m[2]);
+          const rest = m[3].trim();
+          d = `M${nx} ${ny}${rest ? (/^[a-zA-Z]/.test(rest) ? ` ${rest}` : ` l ${rest}`) : ""}`;
+        }
         const clone = document.createElementNS(svgNS, "path");
         clone.setAttribute("d", d);
         node.parentNode.appendChild(clone);
-        return clone;
-      });
+        const len = clone.getTotalLength();
+        cur = len > 0 ? clone.getPointAtLength(len) : clone.getPointAtLength(0);
+        out.push(clone);
+      }
+      return out;
     };
     const texts = [...document.querySelectorAll("text")].map((node) => ({
       label: node.textContent.trim().replace(/\s+/g, " ").slice(0, 40),
