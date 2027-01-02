@@ -415,8 +415,9 @@ if (corners.light && corners.dark && corners.light === corners.dark) {
       const m = node.getCTM();
       const parts = splitSubpaths(node);
       if (parts[0] !== node) tempNodes.push(...parts);
-      const isStroked = style.stroke && style.stroke !== "none" && style.fill === "none";
-      const isFilled = style.fill && style.fill !== "none";
+      const tag = node.tagName.toLowerCase();
+      const isStroked = style.stroke && style.stroke !== "none" && (tag === "line" || style.fill === "none");
+      const isFilled = tag !== "line" && style.fill && style.fill !== "none";
       for (const part of parts) {
         const box = rootBox(part, m);
         if (isFilled && !isStroked && box.width <= 20 && box.height <= 20 && box.width > 2 && box.height > 2) {
