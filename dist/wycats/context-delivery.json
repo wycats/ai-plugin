@@ -392,6 +392,12 @@
       "edges": []
     },
     {
+      "source": "skill:technical-diagrams",
+      "generatedSource": "./skills/technical-diagrams/SKILL.md",
+      "activity": [],
+      "edges": []
+    },
+    {
       "source": "skill:thread-coordinator",
       "generatedSource": "./skills/thread-coordinator/SKILL.md",
       "activity": [],

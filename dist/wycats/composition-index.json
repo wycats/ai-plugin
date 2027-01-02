@@ -1669,6 +1669,37 @@
       "canonicalTargetIdentity": "skill:relational-continuity"
     },
     {
+      "canonicalSource": "./skills/workflows/technical-diagrams/SKILL.md",
+      "canonicalSourceIdentity": "skill:technical-diagrams",
+      "canonicalLine": 60,
+      "generatedSource": "./skills/technical-diagrams/SKILL.md",
+      "relation": "load",
+      "context": "passage",
+      "generatedTarget": "./skills/reader-orientation/SKILL.md",
+      "canonicalTarget": "./skills/stances/reader-orientation/SKILL.md",
+      "canonicalTargetIdentity": "skill:reader-orientation"
+    },
+    {
+      "canonicalSource": "./skills/workflows/technical-diagrams/SKILL.md",
+      "canonicalSourceIdentity": "skill:technical-diagrams",
+      "canonicalLine": 169,
+      "generatedSource": "./skills/technical-diagrams/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/observational-grounding/SKILL.md",
+      "canonicalTarget": "./skills/stances/observational-grounding/SKILL.md",
+      "canonicalTargetIdentity": "skill:observational-grounding"
+    },
+    {
+      "canonicalSource": "./skills/workflows/technical-diagrams/SKILL.md",
+      "canonicalSourceIdentity": "skill:technical-diagrams",
+      "canonicalLine": 206,
+      "generatedSource": "./skills/technical-diagrams/SKILL.md",
+      "relation": "reference",
+      "generatedTarget": "./skills/rfc-writing/SKILL.md",
+      "canonicalTarget": "./skills/workflows/rfc-writing/SKILL.md",
+      "canonicalTargetIdentity": "skill:rfc-writing"
+    },
+    {
       "canonicalSource": "./skills/workflows/thread-coordinator/SKILL.md",
       "canonicalSourceIdentity": "skill:thread-coordinator",
       "canonicalLine": 28,
