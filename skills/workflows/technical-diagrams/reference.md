@@ -346,38 +346,97 @@ if (corners.light && corners.dark && corners.light === corners.dark) {
   const { context, page } = await open(name, { viewport: { width, height } });
   await page.goto(`${ORIGIN}/figure.svg`);
   const { findings, clearances } = await page.evaluate(() => {
+    const svgNS = "http://www.w3.org/2000/svg";
     const { width: w, height: h } = document.documentElement.viewBox.baseVal;
-    const rootBox = (node) => {
+    const xform = (pt, m) => (m ? new DOMPoint(pt.x, pt.y).matrixTransform(m) : pt);
+    const rootBox = (node, m = node.getCTM()) => {
       const b = node.getBBox();
-      const m = node.getCTM();
-      if (!m) return { left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height, width: b.width, height: b.height };
       const pts = [
-        new DOMPoint(b.x, b.y).matrixTransform(m),
-        new DOMPoint(b.x + b.width, b.y).matrixTransform(m),
-        new DOMPoint(b.x, b.y + b.height).matrixTransform(m),
-        new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m),
+        xform({ x: b.x, y: b.y }, m), xform({ x: b.x + b.width, y: b.y }, m),
+        xform({ x: b.x, y: b.y + b.height }, m), xform({ x: b.x + b.width, y: b.y + b.height }, m),
       ];
-      const xs = pts.map((p) => p.x);
-      const ys = pts.map((p) => p.y);
-      const left = Math.min(...xs), right = Math.max(...xs);
-      const top = Math.min(...ys), bottom = Math.max(...ys);
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+      const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
       return { left, top, right, bottom, width: right - left, height: bottom - top };
+    };
+    const boxGap = (a, b) => {
+      const dx = Math.max(a.left - b.right, b.left - a.right, 0);
+      const dy = Math.max(a.top - b.bottom, b.top - a.bottom, 0);
+      if (dx === 0 && dy === 0) return -1;
+      return Math.hypot(dx, dy);
+    };
+    const markerOverhang = (node, attr) => {
+      const ref = node.getAttribute(attr) || getComputedStyle(node)[attr === "marker-end" ? "markerEnd" : "markerStart"];
+      const id = /url\(["']?#([^"')]+)["']?\)/.exec(ref ?? "")?.[1];
+      const mk = id && document.getElementById(id);
+      if (!mk) return 0;
+      const mw = Number(mk.getAttribute("markerWidth") ?? 0);
+      const rx = Number(mk.getAttribute("refX") ?? 0);
+      return Math.max(0, mw - rx);
+    };
+    const splitSubpaths = (node) => {
+      if (node.tagName.toLowerCase() !== "path") return [node];
+      const parts = (node.getAttribute("d") ?? "").trim().split(/(?=[Mm])/).filter((s) => s.trim());
+      if (parts.length <= 1) return [node];
+      return parts.map((d) => {
+        const clone = document.createElementNS(svgNS, "path");
+        clone.setAttribute("d", d);
+        node.parentNode.appendChild(clone);
+        return clone;
+      });
     };
     const texts = [...document.querySelectorAll("text")].map((node) => ({
       label: node.textContent.trim().replace(/\s+/g, " ").slice(0, 40),
       box: rootBox(node),
     }));
-    const horizConnectors = [...document.querySelectorAll("line, path, polyline")]
-      .filter((node) => {
-        if (node.classList.contains("rule")) return false;
-        const style = getComputedStyle(node);
-        return node.hasAttribute("marker-end") || node.hasAttribute("marker-start") ||
-          (style.stroke && style.stroke !== "none" && style.fill === "none");
-      })
-      .map((node) => rootBox(node))
-      .filter((box) => box.height <= 12 && box.width > 12);
+    const arrowheads = [];
+    const shaftEnds = [];
+    const tempNodes = [];
     const out = [];
-    const gaps = [];
+    for (const node of document.querySelectorAll("line, path, polyline, polygon")) {
+      if (node.classList.contains("rule")) continue;
+      const style = getComputedStyle(node);
+      const m = node.getCTM();
+      const parts = splitSubpaths(node);
+      if (parts[0] !== node) tempNodes.push(...parts);
+      const isStroked = style.stroke && style.stroke !== "none" && style.fill === "none";
+      const isFilled = style.fill && style.fill !== "none";
+      for (const part of parts) {
+        const box = rootBox(part, m);
+        if (isFilled && !isStroked && box.width <= 20 && box.height <= 20 && box.width > 2 && box.height > 2) {
+          arrowheads.push(box);
+          continue;
+        }
+        if (!isStroked || typeof part.getTotalLength !== "function") continue;
+        const len = part.getTotalLength();
+        if (len < 12) continue;
+        const p0 = xform(part.getPointAtLength(0), m);
+        const p0n = xform(part.getPointAtLength(Math.min(2, len)), m);
+        const p1 = xform(part.getPointAtLength(len), m);
+        const p1n = xform(part.getPointAtLength(Math.max(0, len - 2)), m);
+        const extend = (tip, prev, extra) => {
+          const d = Math.hypot(tip.x - prev.x, tip.y - prev.y) || 1;
+          return { x: tip.x + ((tip.x - prev.x) / d) * extra, y: tip.y + ((tip.y - prev.y) / d) * extra };
+        };
+        const s0 = extend(p0, p0n, markerOverhang(node, "marker-start"));
+        const s1 = extend(p1, p1n, markerOverhang(node, "marker-end"));
+        shaftEnds.push(
+          { left: s0.x, right: s0.x, top: s0.y, bottom: s0.y },
+          { left: s1.x, right: s1.x, top: s1.y, bottom: s1.y },
+        );
+        const steps = Math.max(4, Math.ceil(len / 8));
+        for (let k = 0; k <= steps; k++) {
+          const pt = xform(part.getPointAtLength((len * k) / steps), m);
+          for (const { label, box: tb } of texts) {
+            if (pt.x > tb.left + 1 && pt.x < tb.right - 1 && pt.y > tb.top + 1 && pt.y < tb.bottom - 1) {
+              out.push(`connector crosses text: "${label}"`);
+              break;
+            }
+          }
+        }
+      }
+    }
+    for (const n of tempNodes) n.remove();
     for (const { label, box } of texts) {
       if (box.left < 0 || box.top < 0 || box.right > w || box.bottom > h) {
         out.push(`text leaves the canvas: "${label}"`);
@@ -391,20 +450,25 @@ if (corners.light && corners.dark && corners.light === corners.dark) {
         if (x > 1 && y > 3) out.push(`text boxes overlap: "${texts[i].label}" / "${texts[j].label}"`);
       }
     }
-    // Report horizontal clearance between inline connector endpoints and neighbor text (target 12–14u).
-    for (const arrow of horizConnectors) {
+    // Use filled arrowheads directly and skip shaft ends already covered by an arrowhead.
+    const endpoints = [
+      ...arrowheads,
+      ...shaftEnds.filter((e) => !arrowheads.some((h) => boxGap(e, h) <= 6)),
+    ];
+    const gaps = [];
+    for (const ep of endpoints) {
+      let best = null;
       for (const { label, box } of texts) {
-        const yOverlap = Math.min(arrow.bottom, box.bottom) - Math.max(arrow.top, box.top);
-        if (yOverlap < 0) continue;
-        const dx = Math.max(box.left - arrow.right, arrow.left - box.right);
-        if (dx < 0) out.push(`horizontal arrow crosses text: "${label}"`);
-        else if (dx < 24) gaps.push({ label, dx: Math.round(dx * 10) / 10 });
+        const g = boxGap(ep, box);
+        if (g < 0) out.push(`arrowhead crosses text: "${label}"`);
+        else if (g < 24 && (!best || g < best.gap)) best = { label, gap: Math.round(g * 10) / 10 };
       }
+      if (best) gaps.push(best);
     }
-    return { findings: out, clearances: gaps };
+    return { findings: [...new Set(out)], clearances: gaps };
   });
   if (clearances.length > 0) {
-    console.log(`${name} arrow-text gaps (u): ${clearances.map((g) => `"${g.label}"=${g.dx}`).join(", ")}`);
+    console.log(`${name} arrow-text gaps (u): ${clearances.map((g) => `"${g.label}"=${g.gap}`).join(", ")}`);
   }
   for (const finding of findings) fail(name, finding);
   await context.close();
@@ -423,8 +487,9 @@ What the script establishes, and what remains for you:
 - **Established mechanically:** the image decodes at its declared size, fits
   the narrow viewport, paints an opaque canvas, is not blank, makes no outside
   requests, has no text leaving the canvas or overlapping other text in the
-  fonts of this machine, and logs horizontal `getBBox()` arrow-to-text gaps
-  so you can verify uniform 12–14u clearance.
+  fonts of this machine, flags connectors or arrowheads crossing text, and logs
+  visible endpoint-to-text gaps (including arrowheads and curved connectors) so
+  you can verify uniform 12–14u clearance.
 - **Established by opening the captures:** type is legible in the 360px
   render, every arrow reaches its destination without crossing a label, the
   dark render uses the dark palette (its corner pixel should be `22,21,19`),
