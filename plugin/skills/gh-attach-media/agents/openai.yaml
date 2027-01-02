@@ -1,0 +1,10 @@
+interface:
+  display_name: gh-attach-media
+  short_description: Attach local screenshots, images, or videos to GitHub pull
+    requests, issues, comments, or issue artifacts using `gh ... --attach`. Use
+    whenever adding visual evidence or screenshots to a GitHub PR, issue, or
+    comment so assets are hosted permanently under
+    `github.com/user-attachments/assets/...` without creating gists or
+    committing binaries to git.
+policy:
+  allow_implicit_invocation: true

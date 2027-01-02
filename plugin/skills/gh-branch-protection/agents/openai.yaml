@@ -1,0 +1,9 @@
+interface:
+  display_name: gh-branch-protection
+  short_description: Apply and audit the canonical GitHub default-branch
+    repository ruleset across repositories. Use when creating a GitHub
+    repository, setting up CI or branch protection, auditing unprotected default
+    branches, or checking public-OSS readiness before making a private
+    repository public.
+policy:
+  allow_implicit_invocation: true

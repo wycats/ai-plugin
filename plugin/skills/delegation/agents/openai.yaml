@@ -1,0 +1,8 @@
+interface:
+  display_name: delegation
+  short_description: Use when authorized work benefits from another agent's
+    judgment or continuing ownership of a coherent contribution. Choose a
+    collaborator deliberately, develop the brief, examine the result, and
+    continue the collaboration as the shared understanding changes.
+policy:
+  allow_implicit_invocation: true

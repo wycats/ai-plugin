@@ -1,0 +1,9 @@
+interface:
+  display_name: technical-diagrams
+  short_description: Use when creating, revising, or reviewing a technical diagram
+    for an RFC, spec, or design document, or when replacing a Mermaid block with
+    a checked-in figure. Compose a static Warm-Paper SVG whose geometry carries
+    the argument, then verify it as an external image in light, dark, and narrow
+    renders.
+policy:
+  allow_implicit_invocation: true

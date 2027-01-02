@@ -1,0 +1,8 @@
+interface:
+  display_name: npm-oidc-bootstrap
+  short_description: Bootstrap a new npm package for GitHub Actions OIDC Trusted
+    Publishing and release-plan automation. Use when publishing a scoped or
+    unscoped npm package for the first time, setting up release-plan workflows,
+    debugging OIDC publish failures, or migrating off long-lived npm tokens.
+policy:
+  allow_implicit_invocation: true

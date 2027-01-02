@@ -1,0 +1,8 @@
+interface:
+  display_name: rfc-flow
+  short_description: Use when driving a project's planning, triage,
+    implementation, and stabilization through staged RFCs, managing WIP across
+    stages and epics, advancing an RFC across a stage gate, or bootstrapping a
+    repository for staged RFC flow.
+policy:
+  allow_implicit_invocation: true

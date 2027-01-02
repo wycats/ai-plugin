@@ -1,0 +1,8 @@
+interface:
+  display_name: shared-perception
+  short_description: Use when designing, implementing, reviewing, or collaborating
+    across surfaces that people and agents examine or act on together. Give the
+    shared concepts one canonical model, project the same state and vocabulary
+    across surfaces, and keep participants able to refer to the same artifact.
+policy:
+  allow_implicit_invocation: true

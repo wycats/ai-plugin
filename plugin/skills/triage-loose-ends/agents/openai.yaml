@@ -1,0 +1,9 @@
+interface:
+  display_name: triage-loose-ends
+  short_description: Use when a session or milestone leaves accumulated loose ends
+    (open PRs, local tooling glitches, side discoveries, or cross-project
+    follow-ups) and the user wants to sort them into a concrete plan through
+    focused, one-at-a-time questioning rather than choosing a single project
+    direction.
+policy:
+  allow_implicit_invocation: true

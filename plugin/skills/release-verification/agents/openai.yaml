@@ -1,0 +1,7 @@
+interface:
+  display_name: release-verification
+  short_description: Use when preparing a release, taking an action that publishes
+    it, or sharing install commands for a new version. Verify the package people
+    will install and check that they can reach the authorized version.
+policy:
+  allow_implicit_invocation: true
