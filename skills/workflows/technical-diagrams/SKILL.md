@@ -89,9 +89,11 @@ as well, so it survives grayscale. Color assigned by column position teaches
 the reader a code that means nothing.
 
 **What stays out.** A figure that draws every message buries the point. Facts
-left out of the geometry need a home in the surrounding prose or the `<desc>`.
-If the argument will not fit at 680 units, simplify it or split it into two
-figures; shrinking the type only moves the failure to the reader.
+left out of the geometry need a home in the surrounding prose, using `<desc>`
+only as a supplement for standalone SVG viewing (Markdown `<img>` embeds expose
+the alt text, not `<desc>`). If the argument will not fit at 680 units,
+simplify it or split it into two figures; shrinking the type only moves the
+failure to the reader.
 
 ## Phase 2: Draw under the contract
 
@@ -190,9 +192,10 @@ conversion keeps the facts and replaces the layout with an argument.
 3. Name the argument the ladder or state graph buries, then run Phase 1. The
    [Mermaid mapping](reference.md#from-mermaid-to-a-composition) suggests where
    sequence and state diagrams usually land.
-4. Account for every listed fact: drawn, stated in the `<desc>`, or already
-   carried by nearby prose. Add prose for any fact that would otherwise
-   disappear, and tell the author which edges the figure no longer draws.
+4. Account for every listed fact: drawn in the figure or carried by surrounding
+   prose (using `<desc>` only as a supplement, since Markdown `<img>` embeds do
+   not expose it). Add prose for any fact that would otherwise disappear, and
+   tell the author which edges the figure no longer draws.
 5. Draw and verify through Phases 2 and 3, saving the file under the
    repository's existing asset naming, such as `assets/0008-<slug>.svg`.
 6. Replace the fence with the Markdown image in the same change, repair prose

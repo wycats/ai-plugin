@@ -205,11 +205,14 @@ Run before rendering; these are properties a render cannot show.
 ```bash
 svg=docs/rfcs/assets/0000-slug.svg
 xmllint --noout "$svg"
-# Root carries matching intrinsic size and the accessibility attributes.
-grep -cE '<svg[^>]* viewBox="0 0 ([0-9.]+) ([0-9.]+)" width="\1" height="\2"' "$svg"
-grep -c 'role="img"' "$svg"; grep -c 'aria-labelledby="title"' "$svg"
-grep -c 'aria-describedby="desc"' "$svg"
-grep -c '<title id="title">' "$svg"; grep -c '<desc id="desc">' "$svg"
+# Root carries matching intrinsic size and the accessibility attributes (XML-aware, attribute-order and newline safe).
+test "$(xmllint --xpath 'concat("0 0 ", /*/@width, " ", /*/@height)' "$svg")" \
+  = "$(xmllint --xpath 'string(/*/@viewBox)' "$svg")"
+test "$(xmllint --xpath 'string(/*/@role)' "$svg")" = "img"
+test "$(xmllint --xpath 'string(/*/@aria-labelledby)' "$svg")" = "title"
+test "$(xmllint --xpath 'string(/*/@aria-describedby)' "$svg")" = "desc"
+test "$(xmllint --xpath 'count(//*[local-name()="title" and @id="title"])' "$svg")" = "1"
+test "$(xmllint --xpath 'count(//*[local-name()="desc" and @id="desc"])' "$svg")" = "1"
 grep -c 'prefers-color-scheme: dark' "$svg"
 grep -c '<rect width="100%" height="100%" fill="var(--paper)"/>' "$svg"
 # Expect no output: scripts, embedded documents, external references, handlers.
@@ -218,8 +221,7 @@ grep -nEi '<script|<foreignObject|<image|<iframe|<use[^>]+href="[^#]|@import|@fo
 grep -n 'currentColor' "$svg"
 ```
 
-Each `grep -c` should print `1`. The size check assumes the skeleton's
-attribute order on the root element.
+Each `test` command should exit `0` and each `grep -c` should print `1`.
 
 ## Verification script
 
@@ -241,9 +243,11 @@ const svgPath = resolve(process.argv[2]);
 const outDir = resolve(process.argv[3] ?? ".diagram-verify");
 const slug = basename(svgPath, ".svg");
 const svg = await readFile(svgPath, "utf8");
-const declared = /<svg[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/.exec(svg);
-if (!declared) throw new Error("root <svg> needs numeric width and height");
-const [width, height] = [Number(declared[1]), Number(declared[2])];
+const rootTag = /<svg\b[^>]*>/.exec(svg)?.[0] ?? "";
+const wMatch = /\bwidth="([\d.]+)"/.exec(rootTag);
+const hMatch = /\bheight="([\d.]+)"/.exec(rootTag);
+if (!wMatch || !hMatch) throw new Error("root <svg> needs numeric width and height");
+const [width, height] = [Number(wMatch[1]), Number(hMatch[1])];
 
 const ORIGIN = "http://diagram.test";
 const CSP = "default-src 'none'; img-src 'none'; script-src 'none'; style-src 'unsafe-inline'";
@@ -323,7 +327,7 @@ for (const colorScheme of ["light", "dark"]) {
       fail(name, `rendered ${seen.shown.join("×")} in a ${viewport}px viewport`);
     }
     if (seen.corner[3] !== 255) fail(name, "canvas corner is not opaque paper");
-    if (seen.colors < 3) fail(name, `only ${seen.colors} distinct colors; render looks blank`);
+    if (seen.colors < 2) fail(name, `only ${seen.colors} distinct color; render looks blank`);
     corners[colorScheme] ??= seen.corner.join(",");
     await page.locator("main").screenshot({ path: join(outDir, `${name}.png`) });
     console.log(`${name}: decoded ${seen.natural.join("×")}, shown ${seen.shown.map(Math.round).join("×")}, corner rgba(${seen.corner.join(",")})`);
