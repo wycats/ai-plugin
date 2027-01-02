@@ -215,8 +215,10 @@ test "$(xmllint --xpath 'count(//*[local-name()="title" and @id="title"])' "$svg
 test "$(xmllint --xpath 'count(//*[local-name()="desc" and @id="desc"])' "$svg")" = "1"
 grep -c 'prefers-color-scheme: dark' "$svg"
 grep -c '<rect width="100%" height="100%" fill="var(--paper)"/>' "$svg"
-# Expect no output: scripts, embedded documents, external references, handlers.
-grep -nEi '<script|<foreignObject|<image|<iframe|<use[^>]+href="[^#]|@import|@font-face|url\([^#]|href="[^#]|[[:space:]]on[a-z]+=' "$svg"
+# Expect 0: no external href / xlink:href targets (quote- and whitespace-safe).
+test "$(xmllint --xpath 'count(//@*[local-name()="href" and not(starts-with(normalize-space(.), "#"))])' "$svg")" = "0"
+# Expect no output: scripts, embedded documents, external CSS/url references, event handlers.
+grep -nEi '<script|<foreignObject|<image|<iframe|@import|@font-face|url\([^#]|[[:space:]]on[a-z]+[[:space:]]*=' "$svg"
 # Expect no output unless the SVG sets its own `color` from a token.
 grep -n 'currentColor' "$svg"
 ```
@@ -338,18 +340,44 @@ if (corners.light && corners.dark && corners.light === corners.dark) {
   fail(slug, `light and dark paper corners are identical (${corners.light}); dark theme did not apply`);
 }
 
-// Pass 2: geometry. Open the SVG as a document at 1 unit = 1px and measure text.
+// Pass 2: geometry. Open the SVG as a document at 1 unit = 1px and measure text & arrow gaps.
 {
   const name = `${slug}-geometry`;
   const { context, page } = await open(name, { viewport: { width, height } });
   await page.goto(`${ORIGIN}/figure.svg`);
-  const findings = await page.evaluate(() => {
+  const { findings, clearances } = await page.evaluate(() => {
     const { width: w, height: h } = document.documentElement.viewBox.baseVal;
+    const rootBox = (node) => {
+      const b = node.getBBox();
+      const m = node.getCTM();
+      if (!m) return { left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height, width: b.width, height: b.height };
+      const pts = [
+        new DOMPoint(b.x, b.y).matrixTransform(m),
+        new DOMPoint(b.x + b.width, b.y).matrixTransform(m),
+        new DOMPoint(b.x, b.y + b.height).matrixTransform(m),
+        new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m),
+      ];
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      const left = Math.min(...xs), right = Math.max(...xs);
+      const top = Math.min(...ys), bottom = Math.max(...ys);
+      return { left, top, right, bottom, width: right - left, height: bottom - top };
+    };
     const texts = [...document.querySelectorAll("text")].map((node) => ({
       label: node.textContent.trim().replace(/\s+/g, " ").slice(0, 40),
-      box: node.getBoundingClientRect(),
+      box: rootBox(node),
     }));
+    const horizConnectors = [...document.querySelectorAll("line, path, polyline")]
+      .filter((node) => {
+        if (node.classList.contains("rule")) return false;
+        const style = getComputedStyle(node);
+        return node.hasAttribute("marker-end") || node.hasAttribute("marker-start") ||
+          (style.stroke && style.stroke !== "none" && style.fill === "none");
+      })
+      .map((node) => rootBox(node))
+      .filter((box) => box.height <= 12 && box.width > 12);
     const out = [];
+    const gaps = [];
     for (const { label, box } of texts) {
       if (box.left < 0 || box.top < 0 || box.right > w || box.bottom > h) {
         out.push(`text leaves the canvas: "${label}"`);
@@ -363,8 +391,21 @@ if (corners.light && corners.dark && corners.light === corners.dark) {
         if (x > 1 && y > 3) out.push(`text boxes overlap: "${texts[i].label}" / "${texts[j].label}"`);
       }
     }
-    return out;
+    // Report horizontal clearance between inline connector endpoints and neighbor text (target 12–14u).
+    for (const arrow of horizConnectors) {
+      for (const { label, box } of texts) {
+        const yOverlap = Math.min(arrow.bottom, box.bottom) - Math.max(arrow.top, box.top);
+        if (yOverlap < 0) continue;
+        const dx = Math.max(box.left - arrow.right, arrow.left - box.right);
+        if (dx < 0) out.push(`horizontal arrow crosses text: "${label}"`);
+        else if (dx < 24) gaps.push({ label, dx: Math.round(dx * 10) / 10 });
+      }
+    }
+    return { findings: out, clearances: gaps };
   });
+  if (clearances.length > 0) {
+    console.log(`${name} arrow-text gaps (u): ${clearances.map((g) => `"${g.label}"=${g.dx}`).join(", ")}`);
+  }
   for (const finding of findings) fail(name, finding);
   await context.close();
 }
@@ -381,8 +422,9 @@ What the script establishes, and what remains for you:
 
 - **Established mechanically:** the image decodes at its declared size, fits
   the narrow viewport, paints an opaque canvas, is not blank, makes no outside
-  requests, and has no text that leaves the canvas or overlaps other text in
-  the fonts of this machine.
+  requests, has no text leaving the canvas or overlapping other text in the
+  fonts of this machine, and logs horizontal `getBBox()` arrow-to-text gaps
+  so you can verify uniform 12–14u clearance.
 - **Established by opening the captures:** type is legible in the 360px
   render, every arrow reaches its destination without crossing a label, the
   dark render uses the dark palette (its corner pixel should be `22,21,19`),
